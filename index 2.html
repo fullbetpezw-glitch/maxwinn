@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prize draw game</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script>
+// Firebase settings
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBhb25ca-6AawJREmg380wdBpY2iVVetDA",
+  authDomain: "max-winn.firebaseapp.com",
+  projectId: "max-winn",
+  storageBucket: "max-winn.firebasestorage.app",
+  messagingSenderId: "237120537547",
+  appId: "1:237120537547:web:968025b2f506de5eebec4e"
+};
+</script>
+<style>
+:root{box-sizing:border-box;--bg:#eef0fa;--ink:#1d1b4b;--card:#fff;--line:#c4c3e6;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121130;--ink:#eeedff;--card:#1f1d4a;--line:#45428a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121130;--ink:#eeedff;--card:#1f1d4a;--line:#45428a;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:32rem;margin:auto;padding:1.25rem}
+input,button{font:inherit;border-radius:10px;border:2px solid var(--line);background:var(--card);color:inherit;padding:.6rem .8rem;margin:.2rem 0}
+input{width:100%}button{font-weight:700}button:disabled{opacity:.35}
+section{background:var(--card);border-radius:14px;padding:1rem;margin:.8rem 0;overflow-wrap:anywhere}
+#win{background:#ffd65a;color:#1d1b4b;font-size:1.5rem;font-weight:800;text-align:center}
+#qr{background:#fff;padding:12px;width:204px;margin:auto}
+h1{text-align:center;font-size:2rem;font-weight:900;color:#1d1b4b;background:linear-gradient(135deg,#ffe58a,#f2a900);border-radius:18px;padding:1.2rem .5rem;margin:0}
+main>p{text-align:center}
+section{border:2px solid var(--line);border-radius:18px}
+button{background:linear-gradient(#ffe58a,#f5b301);border-color:#c98f00;color:#1d1b4b;border-radius:999px;margin-right:.3rem}
+#jack{font-size:2.8rem;font-weight:900;text-align:center;color:#ffd65a;background:#1d1b4b;border:3px solid #f5b301;border-radius:16px;padding:.8rem;margin:.6rem 0}
+#jack::before{content:var(--prize);display:block;font-size:1rem;color:#fff}
+#cd{font-size:1.8rem;font-weight:900;text-align:center;margin:.4rem 0}
+#win svg{display:block;width:100%;height:auto;margin-top:.6rem}
+.cf{position:fixed;top:-12px;width:9px;height:14px;pointer-events:none;z-index:9;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#win{animation:pop .7s ease-out}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@media(prefers-reduced-motion:reduce){.cf{display:none}#win{animation:none}}
+/* green and gold */
+:root,:root[data-theme=dark],:root:not([data-theme=light]){--bg:#06281c;--ink:#f4ead0;--card:#0d3b2a;--line:#8f7a2e;color-scheme:dark}
+h1{background:linear-gradient(135deg,#f7e3a1,#c9a227);color:#111}
+button{background:linear-gradient(#f3d77a,#b8901f);border-color:#8a6b12;color:#111}
+#jack{background:#041a12;color:#f3d77a;border-color:#c9a227}
+#win{background:linear-gradient(160deg,#f7e3a1,#c9a227);color:#111}
+select{font:inherit;border-radius:10px;border:2px solid var(--line);background:var(--card);color:inherit;padding:.5rem}
+label{display:block;margin-top:.5rem}
+#bar{display:flex;justify-content:center;gap:.5rem;align-items:center;margin-top:.6rem}
+#start{font-size:1.6rem;width:100%;padding:.8rem}
+#qr{color:#111;overflow-wrap:anywhere}
+#reel{font-size:2.4rem;font-weight:900;padding:2rem 0}
+.ok{display:inline-block;font-size:.9rem;font-weight:700;color:#8fe3a8;margin-left:.3rem}
+.row{border-top:1px solid var(--line);margin-top:.6rem}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title"></h1>
+<div id="bar"></div>
+<p id="note"></p>
+<p id="msg">…</p>
+<div id="app"></div>
+</main>
+<script>
+const LINK=location.origin+location.pathname,MIN=1,MAX=4,SPIN=15000;
+const LANGS={el:"Ελληνικά",en:"English",de:"Deutsch",sq:"Shqip"},LOC={el:"el-GR",en:"en-GB",de:"de-DE",sq:"sq-AL"};
+// texts: [el, en, de, sq]
+const TX={
+title:["Παιχνίδι κλήρωσης","Prize draw game","Gewinnspiel","Loja me short"],
+note:["Εικονικά χρήματα, μόνο για διασκέδαση. Κανείς δεν πληρώνει τίποτα.","Play money, just for fun. Nobody pays anything.","Spielgeld, nur zum Spaß. Niemand bezahlt etwas.","Para loje, vetëm për argëtim. Askush nuk paguan asgjë."],
+prize:["Έπαθλο","Prize","Gewinn","Çmimi"],
+how:["Πώς βγαίνουν οι πιθανότητες","How your chance works","So berechnet sich deine Chance","Si llogaritet shansi yt"],
+r1:["Κάθε εισιτήριο κοστίζει 10 € (εικονικά). Κάθε παίκτης έχει από 1 έως 4 εισιτήρια. Το πρώτο μετράει ολόκληρο, κάθε επόμενο μισό.","Every ticket costs €10 (play money). Each player has 1 to 4 tickets. The first ticket counts in full, every extra ticket counts half.","Jedes Los kostet 10 € (Spielgeld). Jeder Spieler hat 1 bis 4 Lose. Das erste zählt ganz, jedes weitere zur Hälfte.","Çdo biletë kushton 10 € (para loje). Çdo lojtar ka 1 deri në 4 bileta. E para vlen e plotë, çdo tjetër vlen gjysmë."],
+r2:["Παράδειγμα: ένας έχει 4 εισιτήρια και άλλος 1. Οι πιθανότητες είναι περίπου 71% και 29%.","Example: one player has 4 tickets and another has 1. Their chances are about 71% and 29%.","Beispiel: Einer hat 4 Lose, ein anderer 1. Die Chancen sind etwa 71 % und 29 %.","Shembull: njëri ka 4 bileta dhe tjetri 1. Shanset janë rreth 71% dhe 29%."],
+r3:["Ένας νικητής βγαίνει στην τύχη.","One winner is drawn at random.","Ein Gewinner wird zufällig gezogen.","Një fitues zgjidhet rastësisht."],
+join:["Μπες στο παιχνίδι","Join the game","Mitspielen","Hyr në lojë"],
+code:["Ο κωδικός σου","Your code","Dein Code","Kodi yt"],
+wrong:["Λάθος κωδικός.","Wrong code.","Falscher Code.","Kod i gabuar."],
+hello:["Γεια σου","Hello","Hallo","Përshëndetje"],
+draw:["Κλήρωση","Draw","Ziehung","Shorti"],
+mine:["Τα εισιτήριά σου","Your tickets","Deine Lose","Biletat e tua"],
+none:["κανένα ακόμα","none yet","noch keine","ende asnjë"],
+chance:["Η πιθανότητά σου","Your chance","Deine Chance","Shansi yt"],
+count:["Παίκτες στην κλήρωση","Players in this draw","Spieler in dieser Ziehung","Lojtarë në këtë short"],
+inplay:["Χρήματα στο παιχνίδι","Money in play","Geld im Spiel","Para në lojë"],
+you:["Εσύ","You","Du","Ti"],
+player:["Παίκτης","Player","Spieler","Lojtari"],
+tickets:["εισιτήρια","tickets","Lose","bileta"],
+past:["Προηγούμενοι νικητές","Past winners","Frühere Gewinner","Fituesit e mëparshëm"],
+wins:["κερδίζει","wins","gewinnt","fiton"],
+congrats:["Συγχαρητήρια!","Congratulations!","Glückwunsch!","Urime!"],
+drawing:["Γίνεται η κλήρωση…","Drawing now…","Die Ziehung läuft…","Shorti po zhvillohet…"],
+soon:["Η κλήρωση ξεκινά σε λίγο!","The draw starts soon!","Die Ziehung beginnt gleich!","Shorti fillon së shpejti!"],
+sound:["🔇 Πάτα για ήχο","🔇 Tap for sound","🔇 Ton einschalten","🔇 Aktivizo zërin"],
+soundOn:["🔊 Ήχος ανοιχτός","🔊 Sound on","🔊 Ton an","🔊 Zëri aktiv"],
+load:["Δεν φορτώνει. Άνοιξε ξανά τη σελίδα.","Can't load. Reopen the page.","Laden fehlgeschlagen. Seite neu öffnen.","Nuk ngarkohet. Hape përsëri faqen."],
+nodraw:["Δεν υπάρχει ανοιχτή κλήρωση.","No draw is open yet.","Noch keine Ziehung offen.","Ende nuk ka short të hapur."],
+// admin
+drawday:["Ημέρα κλήρωσης (κείμενο)","Draw day","Ziehungstag","Dita e shortit"],
+share:["Ποσοστό εφαρμογής %","App share %","App-Anteil %","Përqindja e aplikacionit %"],
+when:["Ημερομηνία και ώρα κλήρωσης","Draw date and time","Datum und Uhrzeit der Ziehung","Data dhe ora e shortit"],
+auto:["Η ρουλέτα ξεκινά μόνη της στην ώρα, όσο αυτή η σελίδα είναι ανοιχτή σε μία συσκευή.","The roulette starts by itself at this time while this page is open on one device.","Das Roulette startet zur Uhrzeit von selbst, solange diese Seite auf einem Gerät offen ist.","Ruleta nis vetë në këtë orë, sa kohë kjo faqe është e hapur në një pajisje."],
+future:["Διάλεξε ώρα στο μέλλον.","Choose a time in the future.","Wähle eine Zeit in der Zukunft.","Zgjidh një orë në të ardhmen."],
+total:["Σύνολο εισιτηρίων","Ticket total","Lose gesamt","Totali i biletave"],
+again:["Πάτα ξανά για επιβεβαίωση","Tap again to confirm","Zur Bestätigung erneut tippen","Shtyp përsëri për ta konfirmuar"],
+fresh:["Νέα κλήρωση","New draw","Neue Ziehung","Short i ri"],
+undo:["Αναίρεση","Undo","Rückgängig","Zhbëj"],
+del:["Διαγραφή","Delete","Löschen","Fshi"],
+copy:["Αντιγραφή κωδικού","Copy code","Code kopieren","Kopjo kodin"],
+copied:["Αντιγράφηκε ✓","Copied ✓","Kopiert ✓","U kopjua ✓"],
+lang:["Γλώσσα παίκτη","Player's language","Sprache des Spielers","Gjuha e lojtarit"],
+email:["Email","Email","E-Mail","Email"],
+phone:["Κινητό (π.χ. +49…)","Mobile (e.g. +49…)","Handy (z. B. +49…)","Celulari (p.sh. +49…)"],
+byMail:["✉️ Email","✉️ Email","✉️ E-Mail","✉️ Email"],
+bySms:["💬 SMS","💬 SMS","💬 SMS","💬 SMS"],
+sent:["Στάλθηκε ✓","Sent ✓","Gesendet ✓","U dërgua ✓"],
+needMail:["Βάλε πρώτα email.","Add an email first.","Zuerst eine E-Mail eintragen.","Shto së pari një email."],
+needPhone:["Βάλε πρώτα κινητό.","Add a mobile number first.","Zuerst eine Handynummer eintragen.","Shto së pari një numër celulari."],
+newName:["Όνομα νέου παίκτη","New player's name","Name des neuen Spielers","Emri i lojtarit të ri"],
+add:["Προσθήκη παίκτη","Add player","Spieler hinzufügen","Shto lojtar"],
+qr:["Οι παίκτες σκανάρουν αυτό το QR:","Players scan this QR code:","Spieler scannen diesen QR-Code:","Lojtarët skanojnë këtë kod QR:"],
+tell:["Ενημέρωσε τον νικητή","Tell the winner","Gewinner benachrichtigen","Njofto fituesin"],
+all:["✉️ Αποτέλεσμα σε όλους","✉️ Result to everyone","✉️ Ergebnis an alle","✉️ Rezultati te të gjithë"],
+noMails:["Κανένας παίκτης δεν έχει email.","No player has an email.","Kein Spieler hat eine E-Mail.","Asnjë lojtar nuk ka email."],
+notSaved:["Δεν αποθηκεύτηκε. Δοκίμασε ξανά.","Not saved. Please try again.","Nicht gespeichert. Bitte erneut versuchen.","Nuk u ruajt. Provo përsëri."],
+badLogin:["Λάθος email ή κωδικός.","Wrong email or password.","E-Mail oder Passwort falsch.","Email ose fjalëkalim i gabuar."],
+signin:["Σύνδεση","Sign in","Anmelden","Hyr"],
+pass:["Κωδικός πρόσβασης","Password","Passwort","Fjalëkalimi"],
+// messages
+codeSubj:["Ο κωδικός σου για την κλήρωση","Your code for the prize draw","Dein Code für das Gewinnspiel","Kodi yt për shortin"],
+codeBody:["Γεια σου {name},\n\nΟ κωδικός σου: {code}\nΜπες εδώ: {link}\n\nΚανόνες:\n- Μόνο για διασκέδαση, με εικονικά χρήματα. Κανείς δεν πληρώνει και δεν κερδίζει πραγματικά χρήματα.\n- {r1}\n- {r3}\n- Κράτα τον κωδικό για σένα.\n\nΚαλή τύχη! 🍀","Hi {name},\n\nYour code: {code}\nJoin here: {link}\n\nGame rules:\n- Just for fun, with play money. Nobody pays or wins real money.\n- {r1}\n- {r3}\n- Keep your code to yourself.\n\nGood luck! 🍀","Hallo {name},\n\nDein Code: {code}\nHier mitspielen: {link}\n\nSpielregeln:\n- Nur zum Spaß, mit Spielgeld. Niemand bezahlt oder gewinnt echtes Geld.\n- {r1}\n- {r3}\n- Behalte deinen Code für dich.\n\nViel Glück! 🍀","Përshëndetje {name},\n\nKodi yt: {code}\nHyr këtu: {link}\n\nRregullat:\n- Vetëm për argëtim, me para loje. Askush nuk paguan dhe nuk fiton para të vërteta.\n- {r1}\n- {r3}\n- Mbaje kodin vetëm për vete.\n\nPaç fat! 🍀"],
+winSubj:["Κέρδισες την κλήρωση! 🏆","You won the prize draw! 🏆","Du hast gewonnen! 🏆","Fitove shortin! 🏆"],
+winBody:["Μπράβο {name}, συγχαρητήρια! 🎉\n\nΚέρδισες {prize} (εικονικά ευρώ) στην κλήρωση της {date}.\n\nΕίναι παιχνίδι διασκέδασης, δεν πληρώνονται πραγματικά χρήματα.\n\nΕυχαριστούμε που έπαιξες, τα λέμε στην επόμενη κλήρωση!\n{link}","Well done {name}, congratulations! 🎉\n\nYou won {prize} (play money) in the draw of {date}.\n\nThis game is just for fun, no real money is paid out.\n\nThanks for playing, see you at the next draw!\n{link}","Bravo {name}, herzlichen Glückwunsch! 🎉\n\nDu hast {prize} (Spielgeld) bei der Ziehung vom {date} gewonnen.\n\nDas Spiel ist nur zum Spaß, es wird kein echtes Geld ausgezahlt.\n\nDanke fürs Mitspielen, bis zur nächsten Ziehung!\n{link}","Bravo {name}, urime! 🎉\n\nFitove {prize} (para loje) në shortin e datës {date}.\n\nKjo lojë është vetëm për argëtim, nuk paguhen para të vërteta.\n\nFaleminderit që luajte, shihemi në shortin tjetër!\n{link}"],
+resSubj:["Αποτέλεσμα κλήρωσης","Prize draw result","Ergebnis der Ziehung","Rezultati i shortit"],
+resBody:["Κλήρωση της {date}: νικητής ο/η {name} με {prize} (εικονικά ευρώ).\n{link}","Draw of {date}: the winner is {name} with {prize} (play money).\n{link}","Ziehung vom {date}: Gewonnen hat {name} mit {prize} (Spielgeld).\n{link}","Shorti i datës {date}: fitues është {name} me {prize} (para loje).\n{link}"]};
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const isAdmin=location.hash==="#admin";
+let lang=(()=>{const q=new URLSearchParams(location.search).get("lang");
+for(const c of [q,pref("mw-lang"),(navigator.language||"").slice(0,2),isAdmin?"el":"en","en"])if(LANGS[c])return c})();
+const tr=(k,l=lang)=>TX[k][Object.keys(LANGS).indexOf(l)];
+const app=document.getElementById("app"),msg=document.getElementById("msg");
+let own,priv,pub,me=null,busy=false,armed="",P=null,code="",spin=null,view=()=>{};
+let S={date:"Tuesday",pct:25,max:MAX,players:[],winner:null,hist:[]};
+const el=(t,text,p=app,id)=>{const e=document.createElement(t);e.textContent=text||"";if(id)e.id=id;p.append(e);return e};
+const btn=(text,p,fn,off)=>{const b=el("button",text,p);b.disabled=!!off||busy;b.onclick=fn;return b};
+let said="";const say=k=>{said=k;msg.textContent=k?tr(k):""};
+function head(){document.documentElement.lang=lang;document.title=tr("title");
+document.getElementById("title").textContent=tr("title");document.getElementById("note").textContent=tr("note");
+document.documentElement.style.setProperty("--prize",JSON.stringify(tr("prize")));
+const bar=document.getElementById("bar");bar.textContent="";
+const sel=el("select","",bar);for(const c in LANGS)el("option",LANGS[c],sel).value=c;sel.value=lang;
+sel.onchange=()=>{lang=sel.value;pref("mw-lang",lang);head();say(said);view()};
+const sb=el("button",tr(soundOn?"soundOn":"sound"),bar);sb.onclick=()=>{soundOn=!soundOn;if(soundOn){wake();fanfare()}head()}}
+// sound, generated in the page
+let soundOn=false,ac=null;
+function wake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=="running")ac.resume()}catch(e){}}
+function tone(f,t,d,type,v){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+g.gain.setValueAtTime(v,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+d);o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+d)}
+let noise=null;
+function hit(v){if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.06,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2)}
+const s=ac.createBufferSource(),g=ac.createGain();s.buffer=noise;g.gain.value=v;s.connect(g);g.connect(ac.destination);s.start()}
+function roll(progress){if(soundOn&&ac)try{hit(.12+.35*progress)}catch(e){}}
+function fanfare(){if(!soundOn||!ac)return;try{[[523,0,.18],[659,.18,.18],[784,.36,.18],[1047,.54,.9],[784,.54,.9],[659,.54,.9]].forEach(([f,t,d])=>tone(f,t,d,"triangle",.25))}catch(e){}}
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const sha=s=>crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+const key=async c=>crypto.subtle.importKey("raw",await sha("k"+c),"AES-GCM",false,["encrypt","decrypt"]);
+function rand(n){const a=new Uint32Array(1),m=4294967296-4294967296%n;do crypto.getRandomValues(a);while(a[0]>=m);return a[0]%n}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const money=(n,l=lang)=>(Math.round(n*100)/100).toLocaleString(LOC[l])+" €";
+const when=(t,l=lang)=>new Date(t).toLocaleString(LOC[l],{dateStyle:"short",timeStyle:"short"});
+// best ticket counts in full, every other ticket counts half
+const weight=a=>a.length?(sum(a)+Math.max(...a))/2:0;
+function rules(){const s=el("section");el("b",tr("how"),s);for(const k of ["r1","r2","r3"])el("p",tr(k),s)}
+async function publicState(){
+const tickets=[],names={};
+for(const p of S.players){
+const h=hex(await sha(p.code)),iv=crypto.getRandomValues(new Uint8Array(12));
+const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},await key(p.code),new TextEncoder().encode(p.name));
+names[h]={iv:[...iv],c:[...new Uint8Array(c)]};
+p.t.forEach(a=>tickets.push({h,a}))}
+// contact details stay in admin/state only
+return{date:S.date,pct:S.pct,max:S.max,winner:S.winner,names,tickets,at:S.at||0,hist:(S.hist||[]).map(h=>({name:h.name,prize:h.prize,at:h.at}))}}
+async function persist(){await priv.set(S);await pub.set(await publicState())}
+let queue=Promise.resolve();
+const quiet=()=>queue=queue.then(persist).then(()=>say(""),()=>say("notSaved"));
+async function save(change){
+if(busy)return false;busy=true;await queue;const before=JSON.stringify(S);change();admin();let ok=true;
+try{await persist();say("")}catch(e){S=JSON.parse(before);ok=false;say("notSaved")}
+busy=false;admin();return ok}
+function confirmTap(id,b,fn){if(armed!==id){armed=id;b.textContent=tr("again");return}armed="";fn()}
+// roulette
+function startSpin(at,names){spin={at,names,i:0,next:0,end:Date.now()+SPIN};view();window.scrollTo(0,0);tickSpin()}
+function tickSpin(){if(!spin)return;const now=Date.now(),left=spin.end-now;
+if(left<=0){spin=null;fanfare();view();return}
+const p=1-left/SPIN,e=document.getElementById("reel");
+if(e)e.textContent=spin.names[spin.i++%spin.names.length];roll(p);
+setTimeout(tickSpin,70+330*p*p*p)}
+function reel(){const s=el("section","",app,"win");el("div",tr("drawing"),s);el("div",spin.names[0],s,"reel")}
+async function draw(){
+if(busy)return;const list=S.players.filter(p=>p.t.length);if(!list.length)return;
+const total=sum(list.flatMap(p=>p.t)),all=list.map(p=>({p,w:Math.round(weight(p.t)*2)}));
+let r=rand(sum(all.map(x=>x.w)));const w=all.find(x=>(r-=x.w)<0).p;
+const at=Date.now(),names=list.map(p=>p.name).sort(()=>Math.random()-.5);
+spin={at,names,i:0,next:0,end:at+SPIN+60000}; // hides the result while saving
+const ok=await save(()=>{const prize=total*(100-S.pct)/100;S.winner={name:w.name,prize,at};
+S.hist=[{name:w.name,prize,at,email:w.email||"",phone:w.phone||"",lang:w.lang||lang},...(S.hist||[])].slice(0,50)});
+if(ok)startSpin(at,names);else{spin=null;admin()}}
+const NS="http://www.w3.org/2000/svg";
+function hosts(name,box){
+const g=document.createElementNS(NS,"svg");g.setAttribute("viewBox","0 0 320 210");
+const woman=(x,c)=>`<g transform="translate(${x} 0)"><path d="M-24 46q0-32 24-32t24 32l5 40q-12 8-20-4h-18q-8 12-20 4z" fill="#f4c430"/><circle cy="45" r="17" fill="#f2c7a5"/><path d="M-18 42q4-24 24-22q11 3 13 18q-20 0-27-10q-2 10-10 14z" fill="#f4c430"/><circle cx="-6" cy="45" r="2" fill="#333"/><circle cx="6" cy="45" r="2" fill="#333"/><path d="M-6 53q6 5 12 0" stroke="#b3384a" stroke-width="2" fill="none"/><path d="M-13 66q13 8 26 0l4 46l19 92h-72l19-92z" fill="${c}"/></g>`;
+g.innerHTML=woman(48,"#b3163b")+woman(272,"#14655a")+'<path d="M60 88L92 122M260 88L228 122" stroke="#f2c7a5" stroke-width="9" stroke-linecap="round"/><rect x="82" y="104" width="156" height="56" rx="8" fill="#fff" stroke="#1d1b4b" stroke-width="4"/>';
+const t=document.createElementNS(NS,"text");t.textContent=name;
+for(const[k,v]of[["x",160],["y",140],["text-anchor","middle"],["font-size",22],["font-weight",900],["fill","#1d1b4b"]])t.setAttribute(k,v);
+if(name.length>11){t.setAttribute("textLength",144);t.setAttribute("lengthAdjust","spacingAndGlyphs")}
+g.append(t);box.append(g)}
+function cash(box){
+const g=document.createElementNS(NS,"svg");g.setAttribute("viewBox","0 0 320 230");
+const stack=y=>{let e="";for(let k=8;k>=1;k--)e+=`<path d="M30 ${y+40+k*4}L130 ${y+85+k*4}L290 ${y+30+k*4}" fill="none" stroke="${k%2?"#e9e2c4":"#6f7d55"}" stroke-width="4"/>`;
+return e+`<path d="M30 ${y+40}L190 ${y-15}L290 ${y+30}L130 ${y+85}Z" fill="#cfe3b4" stroke="#2f5d3a" stroke-width="3"/><path d="M55 ${y+40}L187 ${y-5}L265 ${y+30}L133 ${y+75}Z" fill="none" stroke="#2f5d3a" stroke-width="1.5"/><ellipse cx="160" cy="${y+35}" rx="26" ry="15" fill="#eef5df" stroke="#2f5d3a" stroke-width="2"/><text x="160" y="${y+42}" text-anchor="middle" font-size="19" font-weight="900" fill="#2f5d3a">€</text><text x="88" y="${y+46}" font-size="14" font-weight="900" fill="#2f5d3a">100</text><path d="M95 ${y+18}L127 ${y+7}L227 ${y+52}L195 ${y+63}Z" fill="#f2b632" opacity=".92"/><path d="M195 ${y+63}L227 ${y+52}v34l-32 11Z" fill="#c98f00"/>`};
+g.innerHTML=stack(90)+stack(55)+stack(20)+'<text x="160" y="224" text-anchor="middle" font-size="13" font-weight="700" fill="#1d1b4b"></text>';
+g.lastElementChild.textContent={el:"Εικονικά χρήματα",en:"Play money",de:"Spielgeld",sq:"Para loje"}[lang];box.append(g)}
+let partied="";
+function party(id){if(partied===id)return;partied=id;
+for(let i=0;i<120;i++){const c=document.createElement("i");c.className="cf";
+c.style.cssText=`left:${Math.random()*100}vw;background:hsl(${Math.random()*360},90%,55%);animation-duration:${2.5+Math.random()*2.5}s;animation-delay:${Math.random()}s`;
+c.onanimationend=()=>c.remove();document.body.append(c)}}
+function left(at){let x=Math.floor((at-Date.now())/1000);if(x<=0)return tr("soon");
+const d=Math.floor(x/86400),h=Math.floor(x%86400/3600),m=Math.floor(x%3600/60);return `⏳ ${d}d ${h}h ${m}m ${x%60}s`}
+function countdown(at,p){if(!at)return;const e=el("div",left(at),p,"cd");e.dataset.at=at}
+setInterval(()=>{const e=document.getElementById("cd");if(e)e.textContent=left(+e.dataset.at)},1000);
+function winnerBox(w){const s=el("section","",app,"win");el("div",tr("congrats"),s);el("div",`🏆 ${w.name} ${tr("wins")} ${money(w.prize)}`,s);hosts(w.name,s);cash(s);party(w.name+"|"+w.at)}
+const fill=(k,l,d)=>tr(k,l).replace(/\{(\w+)\}/g,(m,x)=>x in d?d[x]:m);
+const enc=encodeURIComponent,IOS=/iPhone|iPad|iPod|Mac/.test(navigator.userAgent);
+const mailUrl=(to,subject,body)=>"mailto:"+enc(to).replace(/%40/g,"@")+"?subject="+enc(subject)+"&body="+enc(body);
+const smsUrl=(to,body)=>"sms:"+to.replace(/[^\d+]/g,"")+(IOS?"&":"?")+"body="+enc(body);
+const open_=u=>{location.href=u};
+// email and SMS buttons for one person; rec keeps the address and when it was sent
+function contact(box,rec,subject,body){
+const row=el("div","",box);
+for(const[field,type,ph,label,flag,need]of[["email","email","email","byMail","sentMail","needMail"],["phone","tel","phone","bySms","sentSms","needPhone"]]){
+const i=el("input","",row);i.type=type;i.placeholder=tr(ph);i.value=rec[field]||"";i.dataset.f=field;
+i.oninput=()=>rec[field]=i.value.trim();i.onchange=()=>quiet();
+const b=btn(tr(label),row,()=>{const to=i.value.trim();if(!to){say(need);return}
+rec[field]=to;rec[flag]=Date.now();mark.textContent=tr("sent")+" "+when(rec[flag]);quiet();
+open_(field==="email"?mailUrl(to,subject(),body()):smsUrl(to,body()))});
+const mark=el("span",rec[flag]?tr("sent")+" "+when(rec[flag]):"",row);mark.className="ok"}}
+const langOf=r=>LANGS[r.lang]?r.lang:lang;
+const winContact=(box,h)=>contact(box,h,()=>tr("winSubj",langOf(h)),()=>{const l=langOf(h);return fill("winBody",l,{name:h.name,prize:money(h.prize,l),date:when(h.at,l),link:LINK+"?lang="+l})});
+function resultToAll(h){
+const list=S.players.filter(p=>p.email);if(!list.length){say("noMails");return}
+const ls=[...new Set(list.map(langOf))];
+h.sentAll=Date.now();quiet();admin();
+open_("mailto:?bcc="+list.map(p=>enc(p.email).replace(/%40/g,"@")).join(",")+"&subject="+enc(ls.map(l=>tr("resSubj",l)).join(" / "))+"&body="+enc(ls.map(l=>fill("resBody",l,{name:h.name,prize:money(h.prize,l),date:when(h.at,l),link:LINK})).join("\n\n")))}
+function history(list,forAdmin){
+list=(list||[]).filter(h=>!(spin&&h.at===spin.at));if(!list.length)return;
+const s=el("section");el("b",tr("past"),s);
+list.forEach(h=>{const d=el("div","",s);d.className="row";el("p",`${when(h.at)}: ${h.name}, ${money(h.prize)}`,d);
+if(forAdmin){winContact(d,h);btn(tr("all"),d,()=>resultToAll(h));if(h.sentAll)el("span",tr("sent")+" "+when(h.sentAll),d).className="ok"}})}
+function field(label,box,value,onchange,type){el("label",tr(label),box);const i=el("input","",box);if(type)i.type=type;i.value=value;i.disabled=!!S.winner||busy;i.onchange=()=>onchange(i.value);return i}
+function admin(){
+if(!own)return;
+const typed=[...app.querySelectorAll("[data-keep]")].map(i=>i.value);
+app.textContent="";const lock=!!S.winner;
+if(spin)reel();else if(lock){winnerBox(S.winner);
+const h=(S.hist||[]).find(x=>x.at===S.winner.at);
+if(h){const s=el("section");el("b",tr("tell")+": "+h.name,s);winContact(s,h);btn(tr("all"),s,()=>resultToAll(h));if(h.sentAll)el("span",tr("sent")+" "+when(h.sentAll),s).className="ok"}
+const b=btn(tr("fresh"),app,()=>confirmTap("new",b,()=>save(()=>{S.winner=null;S.at=0;S.players.forEach(p=>p.t=Array(MIN).fill(10))})))}
+const s=el("section");
+field("drawday",s,S.date,v=>save(()=>S.date=v));
+field("share",s,S.pct,v=>save(()=>S.pct=Math.min(100,Math.max(0,parseInt(v)||0))));
+const local=S.at?new Date(S.at-new Date(S.at).getTimezoneOffset()*60000).toISOString().slice(0,16):"";
+field("when",s,local,v=>{const t=v?new Date(v).getTime():0;if(t&&t<Date.now()+30000){say("future");return}save(()=>S.at=t)},"datetime-local");
+el("p",tr("auto"),s);
+const total=sum(S.players.flatMap(p=>p.t));
+if(!lock){countdown(S.at,s);
+const b=btn("▶ START",s,()=>{wake();confirmTap("draw",b,draw)},!total);b.id="start"}
+el("p",`${tr("total")}: ${money(total)}`,s);el("div",money(total*(100-S.pct)/100),s,"jack");
+if(!spin)for(const p of S.players){const c=el("section");el("b",`${p.name}: ${p.code}`,c);
+el("p",p.t.length?p.t.map(x=>money(x)).join(", "):"-",c);
+btn("+10",c,()=>save(()=>p.t.push(10)),lock||p.t.length>=MAX);
+btn(tr("undo"),c,()=>save(()=>p.t.pop()),lock||p.t.length<=MIN);
+const cp=btn(tr("copy"),c,()=>navigator.clipboard.writeText(p.code).then(()=>cp.textContent=tr("copied"),()=>cp.textContent=p.code));
+el("label",tr("lang"),c);const sel=el("select","",c);for(const k in LANGS)el("option",LANGS[k],sel).value=k;sel.value=langOf(p);
+sel.onchange=()=>{p.lang=sel.value;quiet()};
+contact(c,p,()=>tr("codeSubj",langOf(p)),()=>{const l=langOf(p);return fill("codeBody",l,{name:p.name,code:p.code,link:LINK+"?lang="+l,r1:tr("r1",l),r3:tr("r3",l)})});
+const del=btn(tr("del"),c,()=>confirmTap("del"+p.code,del,()=>save(()=>S.players=S.players.filter(x=>x.code!==p.code))),lock)}
+const n=el("section"),i=el("input","",n);i.placeholder=tr("newName");i.maxLength=30;i.dataset.keep=1;i.value=typed[0]||"";
+btn(tr("add"),n,()=>{const name=i.value.trim();if(!name)return;i.value="";
+const c=Array.from({length:8},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[rand(31)]).join("");
+save(()=>S.players.push({name,code:c,t:Array(MIN).fill(10),email:"",phone:"",lang}))});
+const q=el("section");el("p",tr("qr"),q);
+const box=el("div","",q,"qr");if(window.QRCode)new QRCode(box,{text:LINK,width:180,height:180});else box.textContent=LINK;
+rules();history(S.hist,true)}
+let renderNo=0;
+async function player(){
+const no=++renderNo;
+if(!me||!P){app.textContent="";if(!P)return;const s=el("section");el("label",tr("code"),s);const i=el("input","",s);i.value=code;i.autocapitalize="characters";i.oninput=()=>code=i.value;
+btn(tr("join"),s,async()=>{wake();code=i.value.trim().toUpperCase();const h=hex(await sha(code));
+if(P.names[h]){me=h;say("");player()}else say("wrong")});rules();return}
+const d=P,n=d.names[me];if(!n){me=null;return player()}
+const name=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(n.iv)},await key(code),new Uint8Array(n.c)));
+if(no!==renderNo)return;
+app.textContent="";
+const mine=d.tickets.filter(t=>t.h===me).map(t=>t.a),total=sum(d.tickets.map(t=>t.a));
+const owners=[...new Set(d.tickets.map(t=>t.h))],count=h=>d.tickets.filter(t=>t.h===h).length;
+const all=sum(owners.map(h=>weight(d.tickets.filter(t=>t.h===h).map(t=>t.a))));
+if(spin)reel();else if(d.winner)winnerBox(d.winner);
+const s=el("section");el("h2",`${tr("hello")}, ${name}`,s);
+el("p",`${tr("draw")}: ${d.date}`,s);el("div",money(total*(100-d.pct)/100),s,"jack");
+if(!d.winner)countdown(d.at,s);
+el("p",`${tr("mine")}: ${mine.map(x=>money(x)).join(", ")||tr("none")}`,s);
+el("p",`${tr("chance")}: ${all?Math.round(weight(mine)/all*1000)/10:0}%`,s);
+const o=el("section");el("b",`${tr("count")}: ${owners.length}`,o);
+el("p",`${tr("inplay")}: ${money(total)}`,o);
+owners.map(h=>({h,n:count(h)})).sort((a,b)=>b.n-a.n).forEach((x,i)=>el("p",`${x.h===me?tr("you"):tr("player")+" "+(i+1)}: ${x.n} ${tr("tickets")}`,o));
+rules();history(d.hist)}
+function onData(data){
+const before=P;P=data;say("");
+if(before&&!before.winner&&P.winner&&me){const n=new Set(P.tickets.map(t=>t.h)).size;
+startSpin(P.winner.at,Array.from({length:n},(x,i)=>tr("player")+" "+(i+1)));return}
+player()}
+let autoBusy=false,retryAt=0,lock_=null;
+async function autoDraw(){
+if(!own||autoBusy||busy||spin||S.winner||!S.at||Date.now()<S.at||Date.now()<retryAt)return;
+autoBusy=true;
+try{const snap=await priv.get();if(snap.exists)S=snap.data();
+if(!S.winner&&S.at&&Date.now()>=S.at&&S.players.some(p=>p.t.length))await draw();else admin()}
+catch(e){}
+retryAt=Date.now()+15000;autoBusy=false}
+async function keepAwake(){
+if(!own||document.hidden||(lock_&&!lock_.released)||!navigator.wakeLock||(!spin&&(S.winner||!S.at)))return;
+try{lock_=await navigator.wakeLock.request("screen")}catch(e){}}
+setInterval(()=>{autoDraw();keepAwake()},1000);
+function login(){app.textContent="";const s=el("section");el("b","Admin",s);
+const m=el("input","",s),p=el("input","",s);m.type="email";m.placeholder=tr("email");p.type="password";p.placeholder=tr("pass");
+btn(tr("signin"),s,()=>firebase.auth().signInWithEmailAndPassword(m.value.trim(),p.value).catch(()=>say("badLogin")))}
+head();
+(()=>{
+const fail=()=>say("load");
+try{
+firebase.initializeApp(FIREBASE_CONFIG);
+const fs=firebase.firestore();pub=fs.doc("state/game");priv=fs.doc("admin/state");
+if(isAdmin){view=()=>own?admin():login();
+firebase.auth().onAuthStateChanged(async u=>{
+if(!u){say("");login();return}
+try{const snap=await priv.get();if(snap.exists)S=snap.data();S.max=MAX;delete S.mail;S.hist=S.hist||[];
+if(!S.winner)S.players.forEach(p=>p.t=Array(Math.min(MAX,Math.max(MIN,p.t.length))).fill(10));own=true;say("");admin()}catch(e){fail()}})}
+else{view=player;pub.onSnapshot(snap=>{if(!snap.exists){say("nodraw");return}onData(snap.data())},fail)}
+}catch(e){fail()}
+})();
+</script>
+</body>
+</html>
