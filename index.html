@@ -54,10 +54,10 @@ button{background:linear-gradient(#ffe58a,#f5b301);border-color:#c98f00;color:#1
 <div id="app"></div>
 </main>
 <script>
-const LINK=location.href.split("#")[0],AMTS=[10];
+const LINK=location.href.split("#")[0],AMTS=[10],MIN=1;
 const app=document.getElementById("app"),msg=document.getElementById("msg");
 let db,own,priv,pub,me=null,busy=false,armed="";
-let S={date:"Tuesday",pct:25,max:2,players:[],winner:null};
+let S={date:"Tuesday",pct:25,max:4,players:[],winner:null};
 const el=(t,text,p=app,id)=>{const e=document.createElement(t);e.textContent=text||"";if(id)e.id=id;p.append(e);return e};
 const btn=(text,p,fn,off)=>{const b=el("button",text,p);b.disabled=!!off||busy;b.onclick=fn;return b};
 const say=t=>msg.textContent=t;
@@ -72,8 +72,8 @@ const money=n=>(Math.round(n*100)/100).toLocaleString("en-GB")+" €";
 // best ticket counts in full, every other ticket counts half
 const weight=a=>a.length?(sum(a)+Math.max(...a))/2:0;
 function rules(){const s=el("section");el("b","How your chance works",s);
-el("p","Every ticket costs €10 (play money). Maximum 2 tickets per person. The first ticket counts in full, the second counts half.",s);
-el("p","Example: one player has 2 tickets and another has 1. Their chances are 60% and 40%.",s);
+el("p","Every ticket costs €10 (play money). Each player has 1 to 4 tickets. The first ticket counts in full, every extra ticket counts half.",s);
+el("p","Example: one player has 4 tickets and another has 1. Their chances are about 71% and 29%.",s);
 el("p","One winner is drawn at random.",s)}
 async function publicState(){
 const tickets=[],names={};
@@ -126,7 +126,7 @@ app.textContent="";const lock=!!S.winner;
 const s=el("section");
 for(const[k,label]of[["date","Draw day"],["pct","App share %"],["max","Max tickets per person"]]){
 el("label",label,s);const i=el("input","",s);i.value=S[k];i.disabled=lock||busy;
-i.onchange=()=>save(()=>S[k]=k==="date"?i.value:Math.min(k==="pct"?100:2,Math.max(k==="max"?1:0,parseInt(i.value)||0)))}
+i.onchange=()=>save(()=>S[k]=k==="date"?i.value:Math.min(k==="pct"?100:4,Math.max(k==="max"?MIN:0,parseInt(i.value)||0)))}
 el("label","Date and time for the countdown",s);
 const dt=el("input","",s);dt.type="datetime-local";dt.disabled=lock||busy;
 if(S.at)dt.value=new Date(S.at-new Date(S.at).getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -134,18 +134,21 @@ dt.onchange=()=>save(()=>S.at=dt.value?new Date(dt.value).getTime():0);
 if(!lock)countdown(S.at,s);
 const total=sum(S.players.flatMap(p=>p.t));
 el("p",`Ticket total: ${money(total)}`,s);el("div",money(total*(100-S.pct)/100),s,"jack");
-if(lock){winnerBox(S.winner);const b=btn("New draw",app,()=>confirmTap("new",b,()=>save(()=>{S.winner=null;S.at=0;S.players.forEach(p=>p.t=[])})))}
+if(lock){winnerBox(S.winner);const b=btn("New draw",app,()=>confirmTap("new",b,()=>save(()=>{S.winner=null;S.at=0;S.players.forEach(p=>p.t=Array(MIN).fill(10))})))}
 else{const b=btn("Draw and lock",app,()=>confirmTap("draw",b,draw),!total)}
 for(const p of S.players){const c=el("section");el("b",`${p.name}: ${p.code}`,c);
 el("p",p.t.length?p.t.map(money).join(", "):"No tickets",c);
 AMTS.forEach(a=>btn("+"+a,c,()=>save(()=>p.t.push(a)),lock||p.t.length>=S.max));
 const cp=btn("Copy code",c,()=>navigator.clipboard.writeText(p.code).then(()=>cp.textContent="Copied ✓",()=>cp.textContent=p.code));cp.disabled=false;
+const em=el("input","",c);em.type="email";em.placeholder="Player's email";em.value=p.email||"";em.onchange=()=>save(()=>p.email=em.value.trim());
+btn("Send code by email",c,()=>location.href="mailto:"+encodeURIComponent(em.value.trim()).replace("%40","@")+"?subject="+encodeURIComponent("Your code for the prize draw")+"&body="+encodeURIComponent(`Hi ${p.name},\n\nYour code: ${p.code}\nJoin here: ${LINK}\n\nGame rules:\n- This game is just for fun. No real money: all amounts are play money and nobody pays or wins anything real.\n- Every ticket costs €10 (play money). Each player has ${MIN} to ${S.max}.\n- The first ticket counts in full, every extra ticket counts half.\n- One winner is drawn at random.\n- Keep your code to yourself.\n\nGood luck! 🍀`)).disabled=false;
 const del=btn("Delete",c,()=>confirmTap("del"+p.code,del,()=>save(()=>S.players=S.players.filter(x=>x.code!==p.code))),lock);
-btn("Undo",c,()=>save(()=>p.t.pop()),lock||!p.t.length)}
+btn("Undo",c,()=>save(()=>p.t.pop()),lock||p.t.length<=MIN)}
 const n=el("section"),i=el("input","",n);i.placeholder="New player's name";i.maxLength=30;
+const ne=el("input","",n);ne.type="email";ne.placeholder="Email (optional)";
 btn("Add player",n,()=>{const name=i.value.trim();if(!name)return;
 const code=Array.from({length:8},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[rand(31)]).join("");
-save(()=>S.players.push({name,code,t:[]}))});
+save(()=>S.players.push({name,code,t:Array(MIN).fill(10),email:ne.value.trim()}))});
 const q=el("section");el("p","Players scan this QR code:",q);
 const box=el("div","",q,"qr");if(window.QRCode)new QRCode(box,{text:LINK,width:180,height:180});else box.textContent=LINK;rules();history(S.hist)}
 let P=null,code="";
@@ -181,7 +184,7 @@ firebase.initializeApp(FIREBASE_CONFIG);
 const fs=firebase.firestore();pub=fs.doc("state/game");priv=fs.doc("admin/state");
 if(location.hash==="#admin")firebase.auth().onAuthStateChanged(async u=>{
 if(!u){say("");login();return}
-try{const snap=await priv.get();if(snap.exists)S=snap.data();S.max=Math.min(S.max,2);if(!S.winner)S.players.forEach(p=>p.t=p.t.slice(0,S.max).map(()=>10));own=true;say("");admin()}catch(e){fail()}});
+try{const snap=await priv.get();if(snap.exists)S=snap.data();S.max=4;if(!S.winner)S.players.forEach(p=>p.t=Array(Math.min(S.max,Math.max(MIN,p.t.length))).fill(10));own=true;say("");admin()}catch(e){fail()}});
 else pub.onSnapshot(snap=>{if(!snap.exists){say("No draw is open yet.");return}
 P=snap.data();say("");if(me||!app.firstChild)player()},fail)
 }catch(e){fail()}
