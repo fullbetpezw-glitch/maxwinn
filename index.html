@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Παιχνίδι κλήρωσης</title>
+<meta name="claude:search" content="Παιχνίδι κλήρωσης για παρέα με εικονικά ευρώ. Ο διαχειριστής δίνει κωδικούς και εισιτήρια, οι παίκτες βλέπουν τις πιθανότητές τους και μετά την κλήρωση τον νικητή.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script>
+// ΒΑΛΕ ΕΔΩ τα στοιχεία από το Firebase (Project settings > Your apps > Web)
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBhb25ca-6AawJREmg380wdBpY2iVVetDA",
+  authDomain: "max-winn.firebaseapp.com",
+  projectId: "max-winn",
+  storageBucket: "max-winn.firebasestorage.app",
+  messagingSenderId: "237120537547",
+  appId: "1:237120537547:web:968025b2f506de5eebec4e"
+};
+</script>
+<style>
+:root{box-sizing:border-box;--bg:#eef0fa;--ink:#1d1b4b;--card:#fff;--line:#c4c3e6;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121130;--ink:#eeedff;--card:#1f1d4a;--line:#45428a;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121130;--ink:#eeedff;--card:#1f1d4a;--line:#45428a;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+main{max-width:32rem;margin:auto;padding:1.25rem}
+input,button{font:inherit;border-radius:10px;border:2px solid var(--line);background:var(--card);color:inherit;padding:.6rem .8rem;margin:.2rem 0}
+input{width:100%}button{font-weight:700}button:disabled{opacity:.35}
+section{background:var(--card);border-radius:14px;padding:1rem;margin:.8rem 0;overflow-wrap:anywhere}
+#win{background:#ffd65a;color:#1d1b4b;font-size:1.5rem;font-weight:800;text-align:center}
+#qr{background:#fff;padding:12px;width:204px;margin:auto}
+h1{text-align:center;font-size:2rem;font-weight:900;color:#1d1b4b;background:linear-gradient(135deg,#ffe58a,#f2a900);border-radius:18px;padding:1.2rem .5rem;margin:0}
+main>p{text-align:center}
+section{border:2px solid var(--line);border-radius:18px}
+button{background:linear-gradient(#ffe58a,#f5b301);border-color:#c98f00;color:#1d1b4b;border-radius:999px;margin-right:.3rem}
+#jack{font-size:2.8rem;font-weight:900;text-align:center;color:#ffd65a;background:#1d1b4b;border:3px solid #f5b301;border-radius:16px;padding:.8rem;margin:.6rem 0}
+#jack::before{content:"Έπαθλο";display:block;font-size:1rem;color:#fff}
+html:lang(de) #jack::before{content:"Gewinn"}
+</style>
+</head>
+<body>
+<main>
+<div style="text-align:right"><button id="lang"></button></div>
+<h1 id="title"></h1>
+<p id="note"></p>
+<p id="msg">Φόρτωση…</p>
+<div id="app"></div>
+</main>
+<script>
+const LINK=location.href.split("#")[0],AMTS=[2,5,10,15,20];
+let lang="el",last=["Φόρτωση…","Lädt…"];
+try{lang=localStorage.getItem("lang")||(navigator.language.startsWith("de")?"de":"el")}catch(e){}
+const L=(g,d)=>lang==="de"?d:g;
+const app=document.getElementById("app"),msg=document.getElementById("msg");
+let db,own,priv,pub,me=null,busy=false,armed="";
+let S={date:"Τρίτη",pct:25,max:4,players:[],winner:null};
+const el=(t,text,p=app,id)=>{const e=document.createElement(t);e.textContent=text||"";if(id)e.id=id;p.append(e);return e};
+const btn=(text,p,fn,off)=>{const b=el("button",text,p);b.disabled=!!off||busy;b.onclick=fn;return b};
+const say=(g,d)=>{last=[g,d];msg.textContent=L(g,d)};
+function head(){document.documentElement.lang=lang;
+document.getElementById("title").textContent=L("Παιχνίδι κλήρωσης","Verlosungsspiel");
+document.getElementById("note").textContent=L("Εικονικά ευρώ, για πλάκα. Κανείς δεν πληρώνει.","Spiel-Euro, nur zum Spaß. Niemand bezahlt etwas.");
+document.getElementById("lang").textContent=lang==="de"?"Ελληνικά":"Deutsch";msg.textContent=L(...last)}
+document.getElementById("lang").onclick=()=>{lang=lang==="de"?"el":"de";try{localStorage.setItem("lang",lang)}catch(e){}head();if(own)admin();else if(P)player()};
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const sha=s=>crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+const key=async c=>crypto.subtle.importKey("raw",await sha("k"+c),"AES-GCM",false,["encrypt","decrypt"]);
+function rand(n){const a=new Uint32Array(1),m=4294967296-4294967296%n;do crypto.getRandomValues(a);while(a[0]>=m);return a[0]%n}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const money=n=>(Math.round(n*100)/100).toLocaleString(lang==="de"?"de-DE":"el-GR")+" €";
+async function publicState(){
+const tickets=[],names={};
+for(const p of S.players){
+const h=hex(await sha(p.code)),iv=crypto.getRandomValues(new Uint8Array(12));
+const c=await crypto.subtle.encrypt({name:"AES-GCM",iv},await key(p.code),new TextEncoder().encode(p.name));
+names[h]={iv:[...iv],c:[...new Uint8Array(c)]};
+p.t.forEach(a=>tickets.push({h,a}))}
+return{date:S.date,pct:S.pct,max:S.max,winner:S.winner,names,tickets}}
+async function save(change){
+if(busy)return;busy=true;const before=JSON.stringify(S);change();admin();
+try{await priv.set(S);await pub.set(await publicState());say("","")}
+catch(e){S=JSON.parse(before);say("Δεν αποθηκεύτηκε. Δοκίμασε ξανά.","Nicht gespeichert. Bitte nochmal versuchen.")}
+busy=false;admin()}
+function confirmTap(id,b,fn){if(armed!==id){armed=id;b.textContent=L("Πάτα ξανά για επιβεβαίωση","Zum Bestätigen nochmal tippen");return}armed="";fn()}
+function draw(){
+const all=S.players.flatMap(p=>p.t.map(a=>({p,a}))),total=sum(all.map(x=>x.a));
+let r=rand(total);const w=all.find(x=>(r-=x.a)<0);
+save(()=>S.winner={name:w.p.name,prize:total*(100-S.pct)/100,share:total*S.pct/100})}
+function winnerBox(w){el("section",L(`🏆 ${w.name} κέρδισε ${money(w.prize)}`,`🏆 ${w.name} gewinnt ${money(w.prize)}`),app,"win")}
+function admin(){
+app.textContent="";const lock=!!S.winner;
+const s=el("section");
+for(const[k,label]of[["date",L("Ημέρα κλήρωσης","Tag der Verlosung")],["pct",L("Μερίδιο εφαρμογής %","App-Anteil %")],["max",L("Όριο εισιτηρίων ανά άτομο","Max. Lose pro Person")]]){
+el("label",label,s);const i=el("input","",s);i.value=S[k];i.disabled=lock||busy;
+i.onchange=()=>save(()=>S[k]=k==="date"?i.value:Math.min(k==="pct"?100:50,Math.max(k==="max"?1:0,parseInt(i.value)||0)))}
+const total=sum(S.players.flatMap(p=>p.t));
+el("p",L(`Σύνολο εισιτηρίων: ${money(total)}`,`Summe der Lose: ${money(total)}`),s);el("div",money(total*(100-S.pct)/100),s,"jack");
+if(lock){winnerBox(S.winner);const b=btn(L("Νέα κλήρωση","Neue Verlosung"),app,()=>confirmTap("new",b,()=>save(()=>{S.winner=null;S.players.forEach(p=>p.t=[])})))}
+else{const b=btn(L("Κλήρωση και κλείδωμα","Ziehen und sperren"),app,()=>confirmTap("draw",b,draw),!total)}
+for(const p of S.players){const c=el("section");el("b",`${p.name}: ${p.code}`,c);
+el("p",p.t.length?p.t.map(money).join(", "):L("Χωρίς εισιτήρια","Keine Lose"),c);
+AMTS.forEach(a=>btn("+"+a,c,()=>save(()=>p.t.push(a)),lock||p.t.length>=S.max));
+btn(L("Αναίρεση","Rückgängig"),c,()=>save(()=>p.t.pop()),lock||!p.t.length)}
+const n=el("section"),i=el("input","",n);i.placeholder=L("Όνομα νέου παίκτη","Name des neuen Spielers");i.maxLength=30;
+btn(L("Προσθήκη παίκτη","Spieler hinzufügen"),n,()=>{const name=i.value.trim();if(!name)return;
+const code=Array.from({length:8},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[rand(31)]).join("");
+save(()=>S.players.push({name,code,t:[]}))});
+const q=el("section");el("p",L("Οι παίκτες σκανάρουν αυτό το QR:","Spieler scannen diesen QR-Code:"),q);
+const box=el("div","",q,"qr");if(window.QRCode)new QRCode(box,{text:LINK,width:180,height:180});else box.textContent=LINK}
+let P=null,code="";
+async function player(){
+app.textContent="";
+if(!me){const s=el("section");el("label",L("Ο κωδικός σου","Dein Code"),s);const i=el("input","",s);i.value=code;i.autocapitalize="characters";
+btn(L("Μπες στο παιχνίδι","Mitspielen"),s,async()=>{code=i.value.trim().toUpperCase();const h=hex(await sha(code));
+if(P&&P.names[h]){me=h;say("","");player()}else say("Λάθος κωδικός.","Falscher Code.")});return}
+const n=P.names[me];if(!n){me=null;return player()}
+const d=P,name=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(n.iv)},await key(code),new Uint8Array(n.c)));
+app.textContent="";
+const mine=d.tickets.filter(t=>t.h===me).map(t=>t.a),total=sum(d.tickets.map(t=>t.a));
+if(d.winner)winnerBox(d.winner);
+const s=el("section");el("h2",L(`Γεια σου, ${name}`,`Hallo, ${name}`),s);
+el("p",L(`Κλήρωση: ${d.date}`,`Verlosung: ${d.date}`),s);el("div",money(total*(100-d.pct)/100),s,"jack");
+el("p",L("Τα εισιτήριά σου: ","Deine Lose: ")+(mine.map(money).join(", ")||L("κανένα ακόμη","noch keine")),s);
+el("p",L(`Η πιθανότητά σου: ${total?Math.round(sum(mine)/total*1000)/10:0}%`,`Deine Chance: ${total?Math.round(sum(mine)/total*1000)/10:0}%`),s);
+const o=el("section");el("b",L(`Όλα τα εισιτήρια (${d.tickets.length})`,`Alle Lose (${d.tickets.length})`),o);
+el("p",d.tickets.map(t=>t.a).sort((a,b)=>a-b).map(money).join(", "),o)}
+head();
+function login(){app.textContent="";const s=el("section");el("b","Admin",s);
+const m=el("input","",s),p=el("input","",s);m.type="email";m.placeholder="Email";p.type="password";p.placeholder=L("Κωδικός","Passwort");
+btn(L("Σύνδεση","Anmelden"),s,()=>firebase.auth().signInWithEmailAndPassword(m.value.trim(),p.value).catch(()=>say("Λάθος στοιχεία.","Falsche Daten.")))}
+(()=>{
+const fail=()=>say("Δεν φορτώνει. Άνοιξε ξανά τη σελίδα.","Lädt nicht. Seite neu öffnen.");
+try{
+firebase.initializeApp(FIREBASE_CONFIG);
+const fs=firebase.firestore();pub=fs.doc("state/game");priv=fs.doc("admin/state");
+if(location.hash==="#admin")firebase.auth().onAuthStateChanged(async u=>{
+if(!u){say("","");login();return}
+try{const snap=await priv.get();if(snap.exists)S=snap.data();own=true;say("","");admin()}catch(e){fail()}});
+else pub.onSnapshot(snap=>{if(!snap.exists){say("Δεν άνοιξε ακόμη κλήρωση.","Noch keine Verlosung offen.");return}
+P=snap.data();say("","");if(me||!app.firstChild)player()},fail)
+}catch(e){fail()}
+})();
+</script>
+</body>
+</html>
