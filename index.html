@@ -121,6 +121,19 @@ setInterval(()=>{const e=document.getElementById("cd");if(e)e.textContent=left(+
 function history(list){if(!list||!list.length)return;const s=el("section");el("b","Past winners",s);
 list.forEach(h=>el("p",`${when(h.at)}: ${h.name}, ${money(h.prize)}`,s))}
 function winnerBox(w){el("section",`🏆 ${w.name} wins ${money(w.prize)}`,app,"win");hosts(w.name,document.getElementById("win"));cash(document.getElementById("win"));party(w.name+"|"+w.at)}
+async function send(b,to,subject,message){
+const m=S.mail||{};
+if(!to){b.textContent="Add an email first";return}
+if(!(m.service&&m.template&&m.key)){location.href="mailto:"+encodeURIComponent(to).replace("%40","@")+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(message);return}
+b.disabled=true;b.textContent="Sending…";
+try{const r=await fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service_id:m.service,template_id:m.template,user_id:m.key,template_params:{to_email:to,subject,message}})});
+if(!r.ok)throw new Error(await r.text());b.textContent="Sent ✓"}
+catch(e){b.textContent="Not sent, tap to retry";say("Email error: "+e.message)}
+b.disabled=false}
+function mailSettings(){const s=el("section");el("b","Email settings (EmailJS)",s);
+for(const[k,label]of[["service","Service ID"],["template","Template ID"],["key","Public Key"]]){
+el("label",label,s);const i=el("input","",s);i.value=(S.mail||{})[k]||"";i.autocapitalize="off";i.autocomplete="off";
+i.onchange=()=>save(()=>S.mail={...S.mail,[k]:i.value.trim()})}}
 function admin(){
 app.textContent="";const lock=!!S.winner;
 const s=el("section");
@@ -141,7 +154,7 @@ el("p",p.t.length?p.t.map(money).join(", "):"No tickets",c);
 AMTS.forEach(a=>btn("+"+a,c,()=>save(()=>p.t.push(a)),lock||p.t.length>=S.max));
 const cp=btn("Copy code",c,()=>navigator.clipboard.writeText(p.code).then(()=>cp.textContent="Copied ✓",()=>cp.textContent=p.code));cp.disabled=false;
 const em=el("input","",c);em.type="email";em.placeholder="Player's email";em.value=p.email||"";em.onchange=()=>save(()=>p.email=em.value.trim());
-btn("Send code by email",c,()=>location.href="mailto:"+encodeURIComponent(em.value.trim()).replace("%40","@")+"?subject="+encodeURIComponent("Your code for the prize draw")+"&body="+encodeURIComponent(`Hi ${p.name},\n\nYour code: ${p.code}\nJoin here: ${LINK}\n\nGame rules:\n- This game is just for fun. No real money: all amounts are play money and nobody pays or wins anything real.\n- Every ticket costs €10 (play money). Each player has ${MIN} to ${S.max}.\n- The first ticket counts in full, every extra ticket counts half.\n- One winner is drawn at random.\n- Keep your code to yourself.\n\nGood luck! 🍀`)).disabled=false;
+const sb=btn("Send code by email",c,()=>send(sb,em.value.trim(),"Your code for the prize draw",`Hi ${p.name},\n\nYour code: ${p.code}\nJoin here: ${LINK}\n\nGame rules:\n- This game is just for fun. No real money: all amounts are play money and nobody pays or wins anything real.\n- Every ticket costs €10 (play money). Each player has ${MIN} to ${S.max} tickets.\n- The first ticket counts in full, every extra ticket counts half.\n- One winner is drawn at random.\n- Keep your code to yourself.\n\nGood luck! 🍀`));sb.disabled=false;
 const del=btn("Delete",c,()=>confirmTap("del"+p.code,del,()=>save(()=>S.players=S.players.filter(x=>x.code!==p.code))),lock);
 btn("Undo",c,()=>save(()=>p.t.pop()),lock||p.t.length<=MIN)}
 const n=el("section"),i=el("input","",n);i.placeholder="New player's name";i.maxLength=30;
@@ -150,7 +163,7 @@ btn("Add player",n,()=>{const name=i.value.trim();if(!name)return;
 const code=Array.from({length:8},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[rand(31)]).join("");
 save(()=>S.players.push({name,code,t:Array(MIN).fill(10),email:ne.value.trim()}))});
 const q=el("section");el("p","Players scan this QR code:",q);
-const box=el("div","",q,"qr");if(window.QRCode)new QRCode(box,{text:LINK,width:180,height:180});else box.textContent=LINK;rules();history(S.hist)}
+const box=el("div","",q,"qr");if(window.QRCode)new QRCode(box,{text:LINK,width:180,height:180});else box.textContent=LINK;mailSettings();rules();history(S.hist)}
 let P=null,code="";
 async function player(){
 app.textContent="";
