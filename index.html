@@ -92,7 +92,7 @@ function confirmTap(id,b,fn){if(armed!==id){armed=id;b.textContent="Tap again to
 function draw(){
 const total=sum(S.players.flatMap(p=>p.t)),all=S.players.map(p=>({p,w:Math.round(weight(p.t)*2)}));
 let r=rand(sum(all.map(x=>x.w)));const w=all.find(x=>(r-=x.w)<0);
-save(()=>{const v={name:w.p.name,prize:total*(100-S.pct)/100,share:total*S.pct/100,at:Date.now()};S.winner=v;S.hist=[{name:v.name,prize:v.prize,at:v.at},...(S.hist||[])].slice(0,50)})}
+save(()=>{const v={name:w.p.name,prize:total*(100-S.pct)/100,share:total*S.pct/100,at:Date.now()};S.winner=v;S.hist=[{name:v.name,prize:v.prize,at:v.at},...(S.hist||[])].slice(0,50)}).then(()=>{if(S.winner)mailResults(w.p,S.winner.prize)})}
 const NS="http://www.w3.org/2000/svg";
 function hosts(name,box){
 const g=document.createElementNS(NS,"svg");g.setAttribute("viewBox","0 0 320 210");
@@ -121,13 +121,28 @@ setInterval(()=>{const e=document.getElementById("cd");if(e)e.textContent=left(+
 function history(list){if(!list||!list.length)return;const s=el("section");el("b","Past winners",s);
 list.forEach(h=>el("p",`${when(h.at)}: ${h.name}, ${money(h.prize)}`,s))}
 function winnerBox(w){el("section",`🏆 ${w.name} wins ${money(w.prize)}`,app,"win");hosts(w.name,document.getElementById("win"));cash(document.getElementById("win"));party(w.name+"|"+w.at)}
+async function postMail(to,subject,message){
+const m=S.mail||{};
+const r=await fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service_id:m.service,template_id:m.template,user_id:m.key,template_params:{to_email:to,subject,message}})});
+if(!r.ok)throw new Error(await r.text())}
+async function mailResults(w,prize){
+const m=S.mail||{};
+if(!(m.service&&m.template&&m.key)){say("Email settings are missing, so no result emails were sent.");return}
+const all=S.players.filter(p=>p.t.length).map(p=>({name:p.name,email:p.email,won:p.code===w.code})),failed=all.filter(p=>!p.email).map(p=>p.name+" (no email)"),list=all.filter(p=>p.email);
+let ok=0;
+for(const[i,p]of list.entries()){
+say(`Sending result emails ${i+1}/${list.length}. Keep this page open.`);
+if(i)await new Promise(r=>setTimeout(r,1100));
+const end=`\n\nSee it here: ${LINK}\n\nThis game is just for fun. No real money is paid out.`;
+try{await postMail(p.email,p.won?"You won the prize draw! 🏆":"Prize draw result",p.won?`Hi ${p.name},\n\nCongratulations, you won the draw: ${money(prize)} in play money! 🎉`+end:`Hi ${p.name},\n\nThe draw is over. The winner is ${w.name}, with ${money(prize)} in play money.\n\nGood luck next time! 🍀`+end);ok++}
+catch(e){failed.push(p.name)}}
+say(`Result emails sent: ${ok}.`+(failed.length?" Not sent: "+failed.join(", "):""))}
 async function send(b,to,subject,message){
 const m=S.mail||{};
 if(!to){b.textContent="Add an email first";return}
 if(!(m.service&&m.template&&m.key)){location.href="mailto:"+encodeURIComponent(to).replace("%40","@")+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(message);return}
 b.disabled=true;b.textContent="Sending…";
-try{const r=await fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service_id:m.service,template_id:m.template,user_id:m.key,template_params:{to_email:to,subject,message}})});
-if(!r.ok)throw new Error(await r.text());b.textContent="Sent ✓"}
+try{await postMail(to,subject,message);b.textContent="Sent ✓"}
 catch(e){b.textContent="Not sent, tap to retry";say("Email error: "+e.message)}
 b.disabled=false}
 function mailSettings(){const s=el("section");el("b","Email settings (EmailJS)",s);
