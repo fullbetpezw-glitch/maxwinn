@@ -118,24 +118,28 @@ function left(at){let x=Math.floor((at-Date.now())/1000);if(x<=0)return "The dra
 const d=Math.floor(x/86400),h=Math.floor(x%86400/3600),m=Math.floor(x%3600/60);return `⏳ ${d}${"d"} ${h}${"h"} ${m}${"m"} ${x%60}${"s"}`}
 function countdown(at,p){if(!at)return;const e=el("div",left(at),p,"cd");e.dataset.at=at}
 setInterval(()=>{const e=document.getElementById("cd");if(e)e.textContent=left(+e.dataset.at)},1000);
-function history(list){if(!list||!list.length)return;const s=el("section");el("b","Past winners",s);
-list.forEach(h=>el("p",`${when(h.at)}: ${h.name}, ${money(h.prize)}`,s))}
+function history(list,canSend){if(!list||!list.length)return;const s=el("section");el("b","Past winners",s);
+list.forEach((h,i)=>{el("p",`${when(h.at)}: ${h.name}, ${money(h.prize)}`,s);
+if(canSend){const b=btn("Send result to all",s,()=>confirmTap("res"+i,b,()=>{b.textContent="Send result to all";mailResults({name:h.name},h.prize,h.at)}));b.disabled=false}})}
 function winnerBox(w){el("section",`🏆 ${w.name} wins ${money(w.prize)}`,app,"win");hosts(w.name,document.getElementById("win"));cash(document.getElementById("win"));party(w.name+"|"+w.at)}
 async function postMail(to,subject,message){
 const m=S.mail||{};
 const r=await fetch("https://api.emailjs.com/api/v1.0/email/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service_id:m.service,template_id:m.template,user_id:m.key,template_params:{to_email:to,subject,message}})});
 if(!r.ok)throw new Error(await r.text())}
-async function mailResults(w,prize){
+let mailing=false;
+async function mailResults(w,prize,at){
+if(mailing)return;
 const m=S.mail||{};
 if(!(m.service&&m.template&&m.key)){say("Email settings are missing, so no result emails were sent.");return}
-const all=S.players.filter(p=>p.t.length).map(p=>({name:p.name,email:p.email,won:p.code===w.code})),failed=all.filter(p=>!p.email).map(p=>p.name+" (no email)"),list=all.filter(p=>p.email);
-let ok=0;
+const all=S.players.filter(p=>p.t.length).map(p=>({name:p.name,email:p.email,won:w.code?p.code===w.code:p.name===w.name})),failed=all.filter(p=>!p.email).map(p=>p.name+" (no email)"),list=all.filter(p=>p.email);
+let ok=0;mailing=true;
 for(const[i,p]of list.entries()){
 say(`Sending result emails ${i+1}/${list.length}. Keep this page open.`);
 if(i)await new Promise(r=>setTimeout(r,1100));
 const end=`\n\nSee it here: ${LINK}\n\nThis game is just for fun. No real money is paid out.`;
-try{await postMail(p.email,p.won?"You won the prize draw! 🏆":"Prize draw result",p.won?`Hi ${p.name},\n\nCongratulations, you won the draw: ${money(prize)} in play money! 🎉`+end:`Hi ${p.name},\n\nThe draw is over. The winner is ${w.name}, with ${money(prize)} in play money.\n\nGood luck next time! 🍀`+end);ok++}
+try{await postMail(p.email,p.won?"You won the prize draw! 🏆":"Prize draw result",p.won?`Hi ${p.name},\n\nCongratulations, you won the draw: ${money(prize)} in play money! 🎉`+end:`Hi ${p.name},\n\n${at?"Draw of "+when(at)+" is over":"The draw is over"}. The winner is ${w.name}, with ${money(prize)} in play money.\n\nGood luck next time! 🍀`+end);ok++}
 catch(e){failed.push(p.name)}}
+mailing=false;
 say(`Result emails sent: ${ok}.`+(failed.length?" Not sent: "+failed.join(", "):""))}
 async function send(b,to,subject,message){
 const m=S.mail||{};
@@ -178,7 +182,7 @@ btn("Add player",n,()=>{const name=i.value.trim();if(!name)return;
 const code=Array.from({length:8},()=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[rand(31)]).join("");
 save(()=>S.players.push({name,code,t:Array(MIN).fill(10),email:ne.value.trim()}))});
 const q=el("section");el("p","Players scan this QR code:",q);
-const box=el("div","",q,"qr");if(window.QRCode)new QRCode(box,{text:LINK,width:180,height:180});else box.textContent=LINK;mailSettings();rules();history(S.hist)}
+const box=el("div","",q,"qr");if(window.QRCode)new QRCode(box,{text:LINK,width:180,height:180});else box.textContent=LINK;mailSettings();rules();history(S.hist,true)}
 let P=null,code="";
 async function player(){
 app.textContent="";
