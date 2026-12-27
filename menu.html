@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Μενού">
+<meta name="robots" content="noindex">
+<title>Το μενού της εβδομάδας</title>
+<style>
+:root{--card:#fffcf2;--ink:#2a2a1c;--olive:#475b1f;--gold:#b8952f;--line:#e2d6ae;--dim:#6d6a52}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;background:#f6f0dc}
+main{max-width:32rem;margin:auto;padding:calc(env(safe-area-inset-top) + 1rem) .9rem calc(env(safe-area-inset-bottom) + 2rem)}
+header{text-align:center;background:var(--olive);color:#fffaf0;border-radius:14px;padding:.7rem;border-bottom:4px solid var(--gold);margin-bottom:.8rem}h1{margin:0;font-size:1.3rem}#clock{color:#f0dc9a;font-size:.95rem;margin:.25rem 0}#lang{color:var(--ink);padding:.25rem .8rem;font-size:.85rem}
+input,textarea,select,button{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:#fff;padding:.55rem .75rem;max-width:100%}
+input,textarea,select{width:100%}
+button{cursor:pointer;font-weight:600}button.on{background:var(--olive);border-color:var(--olive);color:#fff}
+:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
+.card{background:var(--card);border-radius:14px;padding:.8rem 1rem;margin:.6rem 0;box-shadow:0 3px 10px #0002;border:1px solid var(--line);overflow-wrap:anywhere}
+.week{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.6rem}
+.box{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:.55rem .65rem;text-align:left;min-height:5.4rem;display:flex;flex-direction:column;gap:.15rem;overflow-wrap:anywhere}
+.box.today{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.box:last-child{grid-column:1/-1;min-height:4.2rem}
+.bye{margin-top:.8rem;text-align:center;font-weight:700;color:var(--olive)}
+.day{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--olive);font-weight:700}
+.name{display:block;width:100%;text-align:left;border:0;background:none;padding:.2rem 0;font-size:1.15rem;font-weight:700}
+.meta{color:var(--dim);font-size:.85rem}
+.row{display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap}.row>*{flex:1}
+label{display:block;margin-top:.6rem;font-size:.85rem;color:var(--dim)}
+ul,ol{padding-left:1.2rem;margin:.4rem 0}
+.shop label{display:flex;gap:.6rem;align-items:flex-start;font-size:1rem;color:var(--ink);margin:.45rem 0}
+.shop input{width:1.3rem;height:1.3rem;flex:none;accent-color:var(--olive)}
+.shop input:checked+span{text-decoration:line-through;opacity:.5}
+.baby{margin-top:.7rem;padding:.55rem .7rem;border-radius:10px;background:#eef1de;font-size:.92rem}.baby>div{margin-top:.25rem}summary{font-weight:700;cursor:pointer}
+.warn{margin:.5rem 0;padding:.5rem .7rem;border-radius:10px;border:1px solid #e2a100;background:#fff4cc;font-size:.92rem}
+.call{display:block;margin-top:.6rem;padding:.7rem;text-align:center;border-radius:10px;background:var(--olive);color:#fffaf0;font-size:1.3rem;font-weight:700;text-decoration:none}
+dialog{border:3px solid var(--gold);border-radius:18px;background:var(--card);color:var(--ink);text-align:center;padding:1.2rem;width:min(20rem,86vw)}dialog::backdrop{background:#0008}dialog p{font-size:1.3rem;font-weight:700}.face{font-size:3rem}dialog button{width:100%}
+#msg{text-align:center}#msg:empty{display:none}
+
+/* depth: every surface has a lit top, a solid lower edge and a soft shadow; pressing sinks it */
+body{background:radial-gradient(120% 60% at 50% 0,#fffdf4,#efe6c8 55%,#e2d6ac) fixed #efe6c8}
+header{position:relative;overflow:hidden;padding:1.1rem .7rem .9rem;border:0;border-radius:20px;background:linear-gradient(160deg,#6c8332 0,#475b1f 45%,#2e3d12 100%);box-shadow:inset 0 1px 0 #ffffff55,0 5px 0 #b8952f,0 6px 0 #8a6d1d,0 16px 26px #2e3d1255;margin-bottom:1.1rem}
+header::before{content:"";position:absolute;inset:0 0 55% 0;background:linear-gradient(#ffffff2e,#ffffff05);pointer-events:none}
+header::after{content:"";position:absolute;inset:6px;border:1px solid #e9d27a80;border-radius:15px;pointer-events:none}
+header>*{position:relative;z-index:1}
+h1{font-family:ui-serif,"New York",Georgia,serif;font-size:1.45rem;letter-spacing:.01em;text-shadow:0 1px 0 #1d2709,0 3px 8px #0007}
+button,#lang{background:linear-gradient(#ffffff,#f4eed6);border:1px solid #d8c98f;box-shadow:inset 0 1px 0 #fff,0 3px 0 #cbb873,0 6px 10px #4a3d0a26;transition:transform .08s,box-shadow .08s}
+button:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 0 0 #cbb873,0 2px 5px #4a3d0a26}
+button.on{background:linear-gradient(#6c8332,#3d4f19);border-color:#33430f;box-shadow:inset 0 1px 0 #ffffff55,0 3px 0 #26330b,0 7px 12px #26330b55}
+.card{background:linear-gradient(#fffefa,#fbf6e4);border:1px solid #e6dab0;border-radius:18px;box-shadow:inset 0 1px 0 #fff,0 4px 0 #d9c98f,0 12px 22px #4a3d0a26;margin:.85rem 0}
+.week{gap:.8rem .65rem;margin-top:1rem;perspective:700px}
+.box{position:relative;background:linear-gradient(165deg,#fffef9 0,#fbf5df 60%,#f1e7c2 100%);border:1px solid #e0d09a;border-radius:16px;padding:.75rem .7rem .7rem;box-shadow:inset 0 1px 0 #fff,0 5px 0 #c9b56c,0 13px 18px #4a3d0a30;animation:rise .45s both;font-weight:600}
+.box::before{content:"";position:absolute;left:12px;right:12px;top:0;height:4px;border-radius:0 0 6px 6px;background:linear-gradient(90deg,#475b1f,#7d963c)}
+.box:active{transform:translateY(4px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #c9b56c,0 4px 8px #4a3d0a30}
+.box.today{border-color:#a8861f;background:linear-gradient(165deg,#fffbe8,#f7e7a9);box-shadow:inset 0 1px 0 #fff,0 5px 0 #9c7c1c,0 14px 22px #9c7c1c55}
+.box.today::before{background:linear-gradient(90deg,#9c7c1c,#e0bd4f)}
+.box:nth-child(2){animation-delay:.04s}.box:nth-child(3){animation-delay:.08s}.box:nth-child(4){animation-delay:.12s}.box:nth-child(5){animation-delay:.16s}.box:nth-child(6){animation-delay:.2s}.box:nth-child(7){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(14px) rotateX(-18deg)}}
+.warn{box-shadow:inset 0 1px 0 #fff,0 3px 0 #d9a514;background:linear-gradient(#fff9dc,#ffefb5)}
+.baby{box-shadow:inset 0 2px 6px #475b1f26;border:1px solid #d5dcb8}
+input,textarea,select{box-shadow:inset 0 2px 5px #4a3d0a1f}
+.call{background:linear-gradient(#6c8332,#3d4f19);box-shadow:inset 0 1px 0 #ffffff55,0 4px 0 #26330b,0 9px 14px #26330b55}
+.call:active{transform:translateY(4px);box-shadow:none}
+dialog{box-shadow:0 6px 0 #9c7c1c,0 25px 50px #0007}
+.name,.name:active{box-shadow:none;transform:none}
+@media(prefers-reduced-motion:reduce){.box{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="title"></h1><div id="clock"></div><button type="button" id="lang"></button></header>
+<div id="msg" class="card"></div>
+<div id="app"></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script>const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBhb25ca-6AawJREmg380wdBpY2iVVetDA",
+  authDomain: "max-winn.firebaseapp.com",
+  projectId: "max-winn",
+  storageBucket: "max-winn.firebasestorage.app",
+  messagingSenderId: "237120537547",
+  appId: "1:237120537547:web:968025b2f506de5eebec4e"
+};</script>
+<script>
+
+// id, name, minutes, ingredients for about 4 people ("name: amount"), steps
+const START=[
+["fasolada","Φασολάδα",90,"Φασόλια μέτρια: 500 γρ|Κρεμμύδια: 1|Καρότα: 2|Σέλινο: 1 ματσάκι|Ντομάτα τριμμένη: 400 γρ|Ελαιόλαδο: 1/2 φλ.","Μούλιασε τα φασόλια από το βράδυ.|Βράσε τα 10 λεπτά και άλλαξε νερό.|Πρόσθεσε τα υπόλοιπα και σιγόβρασε μέχρι να μαλακώσουν."],
+["gemista","Γεμιστά",120,"Ντομάτες: 6|Πιπεριές: 4|Ρύζι: 1 φλ.|Κρεμμύδια: 2|Πατάτες: 3|Ελαιόλαδο: 1/2 φλ.|Δυόσμος: λίγος","Άδειασε τα λαχανικά.|Ανακάτεψε ψίχα, ρύζι, κρεμμύδι και μυρωδικά.|Γέμισε, βάλε πατάτες γύρω και ψήσε στους 180° περίπου 1,5 ώρα."],
+["mousaka","Μουσακάς",120,"Μελιτζάνες: 1 κιλό|Πατάτες: 3|Κιμάς: 500 γρ|Κρεμμύδια: 1|Ντομάτα τριμμένη: 400 γρ|Γάλα: 1 λίτρο|Αλεύρι: 100 γρ|Βούτυρο: 100 γρ|Τυρί τριμμένο: 100 γρ","Ψήσε μελιτζάνες και πατάτες.|Φτιάξε σάλτσα κιμά και μπεσαμέλ.|Κάνε στρώσεις και ψήσε 45 λεπτά στους 180°."],
+["pastitsio","Παστίτσιο",100,"Μακαρόνια χοντρά: 500 γρ|Κιμάς: 500 γρ|Κρεμμύδια: 1|Ντομάτα τριμμένη: 400 γρ|Γάλα: 1 λίτρο|Αλεύρι: 100 γρ|Βούτυρο: 100 γρ|Τυρί τριμμένο: 150 γρ|Αυγά: 2","Βράσε τα μακαρόνια και βάλε αυγό και τυρί.|Φτιάξε κιμά και μπεσαμέλ.|Στρώσε και ψήσε 45 λεπτά στους 180°."],
+["giouvarlakia","Γιουβαρλάκια αυγολέμονο",60,"Κιμάς: 500 γρ|Ρύζι: 1/2 φλ.|Κρεμμύδια: 1|Αυγά: 2|Λεμόνια: 2","Ζύμωσε κιμά, ρύζι, κρεμμύδι και πλάσε μπαλάκια.|Βράσε 30 λεπτά.|Πρόσθεσε αυγολέμονο."],
+["fakes","Φακές",45,"Φακές: 500 γρ|Κρεμμύδια: 1|Σκόρδο: 2 σκελίδες|Ντομάτα τριμμένη: 200 γρ|Δάφνη: 2 φύλλα|Ελαιόλαδο: 1/3 φλ.","Βράσε τις φακές 5 λεπτά και σούρωσε.|Βάλε όλα με νερό και σιγόβρασε 35 λεπτά."],
+["kima","Μακαρόνια με κιμά",45,"Μακαρόνια: 500 γρ|Κιμάς: 500 γρ|Κρεμμύδια: 1|Ντομάτα τριμμένη: 400 γρ|Τυρί τριμμένο: 80 γρ","Τσιγάρισε κρεμμύδι και κιμά.|Πρόσθεσε ντομάτα και άσε 25 λεπτά.|Βράσε τα μακαρόνια και σέρβιρε."],
+["kotopoulo","Κοτόπουλο φούρνου με πατάτες",100,"Κοτόπουλο μπούτια: 1,5 κιλό|Πατάτες: 8|Λεμόνια: 2|Σκόρδο: 3 σκελίδες|Ελαιόλαδο: 1/2 φλ.|Ρίγανη: λίγη","Βάλε όλα στο ταψί με λίγο νερό.|Ψήσε στους 190° περίπου 1,5 ώρα."],
+["spanakorizo","Σπανακόρυζο",40,"Σπανάκι: 1 κιλό|Ρύζι: 1 φλ.|Κρεμμύδια: 1|Άνηθος: 1 ματσάκι|Λεμόνια: 1|Ελαιόλαδο: 1/3 φλ.","Σόταρε κρεμμύδι και σπανάκι.|Πρόσθεσε ρύζι και νερό και βράσε 20 λεπτά."],
+["psari","Ψάρι στον φούρνο",50,"Ψάρι: 1,2 κιλό|Πατάτες: 5|Ντομάτες: 3|Λεμόνια: 2|Ελαιόλαδο: 1/2 φλ.|Μαϊντανός: 1 ματσάκι","Βάλε τις πατάτες 20 λεπτά πρώτα.|Πρόσθεσε ψάρι και ντομάτα και ψήσε άλλα 25 λεπτά."],
+["soutzouk","Σουτζουκάκια",60,"Κιμάς: 700 γρ|Ψωμί μπαγιάτικο: 3 φέτες|Σκόρδο: 2 σκελίδες|Κύμινο: 1 κ.γ.|Ντομάτα τριμμένη: 400 γρ|Ρύζι: 2 φλ.","Ζύμωσε και πλάσε.|Ρόδισε και βράσε στη σάλτσα 30 λεπτά.|Σέρβιρε με ρύζι."],
+["briam","Μπριάμ",100,"Πατάτες: 4|Κολοκύθια: 3|Μελιτζάνες: 2|Πιπεριές: 2|Κρεμμύδια: 2|Ντομάτα τριμμένη: 400 γρ|Ελαιόλαδο: 1/2 φλ.","Κόψε τα λαχανικά και ανακάτεψε στο ταψί.|Ψήσε στους 190° περίπου 1,5 ώρα."],
+["tavekosi","Ταβέ κοσί (αρνί με γιαούρτι)",120,"Αρνί: 1 κιλό|Ρύζι: 1/3 φλ.|Γιαούρτι: 1 κιλό|Αυγά: 4|Αλεύρι: 50 γρ|Βούτυρο: 80 γρ|Σκόρδο: 2 σκελίδες","Ψήσε το αρνί με σκόρδο.|Βάλε το στο ταψί με το ρύζι.|Ρίξε γιαούρτι, αυγά, αλεύρι, βούτυρο και ψήσε 45 λεπτά στους 180°."],
+["byrek","Μπουρέκ με σπανάκι",80,"Φύλλο κρούστας: 1 πακέτο|Σπανάκι: 800 γρ|Φέτα: 300 γρ|Αυγά: 2|Κρεμμύδια: 1|Ελαιόλαδο: 1/2 φλ.","Ανακάτεψε τη γέμιση.|Στρώσε φύλλα με λάδι και γέμιση.|Ψήσε 45 λεπτά στους 180°."],
+["fergese","Φέργκεσε",45,"Πιπεριές: 6|Ντομάτες: 4|Φέτα: 250 γρ|Κρεμμύδια: 1|Σκόρδο: 2 σκελίδες|Βούτυρο: 40 γρ|Ψωμί: 1","Σόταρε πιπεριές, κρεμμύδι, ντομάτα.|Πρόσθεσε τη φέτα.|Ψήσε 15 λεπτά και φάτε με ψωμί."],
+["qofte","Κιοφτέ (αλβανικοί κεφτέδες)",45,"Κιμάς: 700 γρ|Κρεμμύδια: 2|Ψωμί μπαγιάτικο: 2 φέτες|Αυγά: 1|Δυόσμος: λίγος|Ντομάτες: 3","Ζύμωσε και άσε 30 λεπτά αν προλαβαίνεις.|Πλάσε μακρόστενα και ψήσε.|Σέρβιρε με ντομάτα."],
+["speca","Πιπεριές γεμιστές με τυρί",60,"Πιπεριές: 8|Φέτα: 300 γρ|Ανθότυρο: 200 γρ|Αυγά: 1|Μαϊντανός: 1 ματσάκι|Ελαιόλαδο: 1/4 φλ.","Γέμισε τις πιπεριές με το μείγμα.|Ψήσε 40 λεπτά στους 180°."],
+["japrak","Γιαπράκια (ντολμαδάκια)",90,"Αμπελόφυλλα: 50|Κιμάς: 500 γρ|Ρύζι: 1 φλ.|Κρεμμύδια: 1|Δυόσμος: λίγος|Λεμόνια: 1","Ζεμάτισε τα φύλλα.|Τύλιξε τη γέμιση.|Σιγόβρασε με πιάτο από πάνω 45 λεπτά."],
+["tavedheu","Ταβέ ντέου (μοσχάρι σε πήλινο)",90,"Μοσχάρι: 800 γρ|Πιπεριές: 3|Ντομάτες: 4|Σκόρδο: 4 σκελίδες|Φέτα: 200 γρ|Ελαιόλαδο: 1/4 φλ.","Σόταρε το κρέας και σιγόβρασε να μαλακώσει.|Βάλε σε πήλινο με λαχανικά και φέτα.|Ψήσε 30 λεπτά."],
+["pilaf","Πιλάφι με κοτόπουλο",60,"Κοτόπουλο μπούτια: 1 κιλό|Ρύζι: 2 φλ.|Κρεμμύδια: 1|Καρότα: 1|Βούτυρο: 40 γρ","Βράσε το κοτόπουλο.|Σόταρε κρεμμύδι και ρύζι.|Ρίξε ζωμό και βράσε 18 λεπτά."]];
+// for a child of 18 months: [may eat the family dish, how to serve it, or what to give instead]
+const BABY={fasolada:["yes","Λιώσε τα φασόλια και τα λαχανικά με το πιρούνι."],
+gemista:["yes","Ρύζι και λαχανικό χωρίς φλούδα, λιωμένα, με λίγη μαλακή πατάτα."],
+mousaka:["yes","Μικρή μερίδα, χωρίς τη φλούδα της μελιτζάνας, σε μικρά κομμάτια."],
+pastitsio:["yes","Κόψε τα μακαρόνια μικρά. Λίγο τυρί."],
+giouvarlakia:["yes","Λιώσε το μπαλάκι με λίγο ζωμό."],
+fakes:["yes","Καλά βρασμένες. Βγάλε τα φύλλα δάφνης."],
+kima:["yes","Κόψε τα μακαρόνια μικρά."],
+kotopoulo:["yes","Βγάλε κόκαλα και πέτσα, ψιλόκοψε. Πατάτα λιωμένη."],
+spanakorizo:["yes","Μαλακό, με λίγο λεμόνι."],
+psari:["yes","Ψάξε πολύ καλά για κόκαλα. Όχι ξιφία, καρχαρία ή μάρλιν."],
+soutzouk:["yes","Κόψε σε πολύ μικρά κομμάτια και λιώσε στη σάλτσα."],
+briam:["yes","Λιώσε τα λαχανικά και βγάλε τις σκληρές φλούδες."],
+tavekosi:["yes","Κρέας χωρίς κόκαλα, ψιλοκομμένο, με ρύζι και γιαούρτι."],
+byrek:["no","Σπανάκι με καλοψημένο αυγό και μαλακό ψωμί (το μπουρέκ έχει αλμυρή φέτα)."],
+fergese:["no","Σάλτσα ντομάτας και πιπεριάς χωρίς φέτα, με ανάλατο ανθότυρο και μαλακό ψωμί."],
+qofte:["yes","Θρυμμάτισέ τους, όχι ολόκληρα κομμάτια."],
+speca:["no","Ρύζι με ψητή πιπεριά χωρίς φλούδα και ανάλατο ανθότυρο."],
+japrak:["no","Κιμάς με ρύζι χωρίς αμπελόφυλλα (τα φύλλα είναι σκληρά και συχνά αλμυρά)."],
+tavedheu:["yes","Βγάλε κρέας πριν μπει η φέτα, ψιλόκοψε και λιώσε τα λαχανικά."],
+pilaf:["yes","Χωρίς κόκαλα, ψιλοκομμένο κοτόπουλο, μαλακό ρύζι."]};
+const MORNING=["Χυλός βρώμης με πλήρες γάλα και μπανάνα","Καλοψημένη ομελέτα με μαλακό ψωμί","Πλήρες σκέτο γιαούρτι με ώριμο αχλάδι","Μαλακό ψωμί με ανάλατο ανθότυρο και φράουλες σε κομματάκια","Τηγανίτες μπανάνας με αυγό, χωρίς ζάχαρη","Ρυζόγαλο χωρίς ζάχαρη με ψημένο μήλο","Χυλός βρώμης με τριμμένο μήλο και κανέλα"];
+const EVENING=["Κολοκυθόσουπα με πατάτα και λίγο ελαιόλαδο","Πλήρες γιαούρτι με βρώμη και μπανάνα","Κοτόσουπα με ρύζι, χωρίς κύβο","Πουρές πατάτας και καρότου με καλοβρασμένο αυγό","Φιδές με ντομάτα και λίγο τριμμένο τυρί","Σούπα λαχανικών με κόκκινη φακή","Μαλακό ρύζι με κολοκυθάκι και ανθότυρο"];
+const fresh=()=>({dishes:START.map(([id,name,min,ing,steps])=>({id,name,min,ing:ing.split("|"),steps:steps.split("|")})),
+week:["fasolada","tavekosi","gemista","byrek","psari","fergese","kotopoulo"]});
+
+const AL=[["Supë me fasule", "Fasule të mesme: 500 gr|Qepë: 1|Karota: 2|Selino: 1 tufë|Domate e grirë: 400 gr|Vaj ulliri: 1/2 filxhan", "Lëri fasulet në ujë që nga mbrëmja.|Ziej 10 minuta dhe ndërro ujin.|Shto pjesën tjetër dhe zieji ngadalë derisa të zbuten.", "Shtyp fasulet dhe perimet me pirun."], ["Speca dhe domate të mbushura", "Domate: 6|Speca: 4|Oriz: 1 filxhan|Qepë: 2|Patate: 3|Vaj ulliri: 1/2 filxhan|Mendër: pak", "Zbraz perimet.|Përziej brendësinë, orizin, qepën dhe erëzat.|Mbushi, vendos patatet përreth dhe piqi në 180° rreth 1,5 orë.", "Oriz dhe perime pa lëkurë, të shtypura, me pak patate të butë."], ["Musaka", "Patëllxhanë: 1 kg|Patate: 3|Mish i grirë: 500 gr|Qepë: 1|Domate e grirë: 400 gr|Qumësht: 1 litër|Miell: 100 gr|Gjalpë: 100 gr|Djathë i grirë: 100 gr", "Piq patëllxhanët dhe patatet.|Bëj salcën me mish dhe beshamelin.|Vendosi në shtresa dhe piqi 45 minuta në 180°.", "Porcion i vogël, pa lëkurën e patëllxhanit, në copa të vogla."], ["Pasticio", "Makarona të trasha: 500 gr|Mish i grirë: 500 gr|Qepë: 1|Domate e grirë: 400 gr|Qumësht: 1 litër|Miell: 100 gr|Gjalpë: 100 gr|Djathë i grirë: 150 gr|Vezë: 2", "Ziej makaronat dhe shto vezën dhe djathin.|Bëj mishin e grirë dhe beshamelin.|Shtroji dhe piqi 45 minuta në 180°.", "Preji makaronat të vogla. Pak djathë."], ["Qofte me oriz me salcë vezë-limon", "Mish i grirë: 500 gr|Oriz: 1/2 filxhan|Qepë: 1|Vezë: 2|Limonë: 2", "Gatuaj mishin, orizin, qepën dhe bëj topa.|Ziej 30 minuta.|Shto salcën me vezë e limon.", "Shtyp topin me pak lëng."], ["Thjerrëza", "Thjerrëza: 500 gr|Qepë: 1|Hudhër: 2 thelpinj|Domate e grirë: 200 gr|Dafinë: 2 gjethe|Vaj ulliri: 1/3 filxhan", "Ziej thjerrëzat 5 minuta dhe kulloji.|Vendos të gjitha me ujë dhe zieji ngadalë 35 minuta.", "Të ziera mirë. Hiq gjethet e dafinës."], ["Makarona me mish të grirë", "Makarona: 500 gr|Mish i grirë: 500 gr|Qepë: 1|Domate e grirë: 400 gr|Djathë i grirë: 80 gr", "Skuq qepën dhe mishin.|Shto domaten dhe lëre 25 minuta.|Ziej makaronat dhe shërbeji.", "Preji makaronat të vogla."], ["Pulë në furrë me patate", "Kofshë pule: 1,5 kg|Patate: 8|Limonë: 2|Hudhër: 3 thelpinj|Vaj ulliri: 1/2 filxhan|Rigon: pak", "Vendosi të gjitha në tepsi me pak ujë.|Piqi në 190° rreth 1,5 orë.", "Hiq kockat dhe lëkurën, grije imët. Patate e shtypur."], ["Spinaq me oriz", "Spinaq: 1 kg|Oriz: 1 filxhan|Qepë: 1|Kopër: 1 tufë|Limonë: 1|Vaj ulliri: 1/3 filxhan", "Kaurdis qepën dhe spinaqin.|Shto orizin dhe ujin dhe ziej 20 minuta.", "I butë, me pak limon."], ["Peshk në furrë", "Peshk: 1,2 kg|Patate: 5|Domate: 3|Limonë: 2|Vaj ulliri: 1/2 filxhan|Majdanoz: 1 tufë", "Vendos patatet 20 minuta më parë.|Shto peshkun dhe domaten dhe piqi edhe 25 minuta.", "Kontrollo shumë mirë për hala. Jo peshk shpatë, peshkaqen ose marlin."], ["Qofte me qimnon në salcë", "Mish i grirë: 700 gr|Bukë e ndenjur: 3 feta|Hudhër: 2 thelpinj|Qimnon: 1 lugë çaji|Domate e grirë: 400 gr|Oriz: 2 filxhan", "Gatuaj dhe jepu formë.|Skuqi lehtë dhe zieji në salcë 30 minuta.|Shërbeji me oriz.", "Preji në copa shumë të vogla dhe shtypi në salcë."], ["Turli perimesh", "Patate: 4|Kunguj: 3|Patëllxhanë: 2|Speca: 2|Qepë: 2|Domate e grirë: 400 gr|Vaj ulliri: 1/2 filxhan", "Prit perimet dhe përziej në tepsi.|Piqi në 190° rreth 1,5 orë.", "Shtyp perimet dhe hiq lëkurat e forta."], ["Tavë kosi", "Mish qengji: 1 kg|Oriz: 1/3 filxhan|Kos: 1 kg|Vezë: 4|Miell: 50 gr|Gjalpë: 80 gr|Hudhër: 2 thelpinj", "Piq mishin me hudhër.|Vendose në tepsi me orizin.|Hidh kosin, vezët, miellin, gjalpin dhe piqi 45 minuta në 180°.", "Mish pa kocka, i grirë imët, me oriz dhe kos."], ["Byrek me spinaq", "Petë byreku: 1 pako|Spinaq: 800 gr|Djathë i bardhë: 300 gr|Vezë: 2|Qepë: 1|Vaj ulliri: 1/2 filxhan", "Përziej mbushjen.|Shtro petët me vaj dhe mbushje.|Piq 45 minuta në 180°.", "Spinaq me vezë të pjekur mirë dhe bukë të butë (byreku ka djathë të kripur)."], ["Fërgesë", "Speca: 6|Domate: 4|Djathë i bardhë: 250 gr|Qepë: 1|Hudhër: 2 thelpinj|Gjalpë: 40 gr|Bukë: 1", "Kaurdis specat, qepën, domaten.|Shto djathin.|Piq 15 minuta dhe hajeni me bukë.", "Salcë domate dhe speci pa djathë të kripur, me gjizë pa kripë dhe bukë të butë."], ["Qofte", "Mish i grirë: 700 gr|Qepë: 2|Bukë e ndenjur: 2 feta|Vezë: 1|Mendër: pak|Domate: 3", "Gatuaj dhe lëre 30 minuta nëse ke kohë.|Jepu formë të zgjatur dhe piqi.|Shërbeji me domate.", "Thërrmoji, jo copa të plota."], ["Speca të mbushura me djathë", "Speca: 8|Djathë i bardhë: 300 gr|Gjizë: 200 gr|Vezë: 1|Majdanoz: 1 tufë|Vaj ulliri: 1/4 filxhan", "Mbush specat me përzierjen.|Piqi 40 minuta në 180°.", "Oriz me spec të pjekur pa lëkurë dhe gjizë pa kripë."], ["Japrakë", "Gjethe rrushi: 50|Mish i grirë: 500 gr|Oriz: 1 filxhan|Qepë: 1|Mendër: pak|Limonë: 1", "Përvëlo gjethet.|Mbështill mbushjen.|Zieji ngadalë me një pjatë sipër 45 minuta.", "Mish i grirë me oriz pa gjethe rrushi (gjethet janë të forta dhe shpesh të kripura)."], ["Tavë dheu", "Mish viçi: 800 gr|Speca: 3|Domate: 4|Hudhër: 4 thelpinj|Djathë i bardhë: 200 gr|Vaj ulliri: 1/4 filxhan", "Kaurdis mishin dhe zieje ngadalë derisa të zbutet.|Vendose në enë balte me perime dhe djathë.|Piq 30 minuta.", "Hiqe mishin para se të shtohet djathi, grije imët dhe shtyp perimet."], ["Pilaf me pulë", "Kofshë pule: 1 kg|Oriz: 2 filxhan|Qepë: 1|Karota: 1|Gjalpë: 40 gr", "Ziej pulën.|Kaurdis qepën dhe orizin.|Hidh lëngun e pulës dhe ziej 18 minuta.", "Pulë pa kocka, e grirë imët, oriz i butë."]];
+const ALM=[["Qull tërshëre me qumësht të plotë dhe banane", "Omëletë e pjekur mirë me bukë të butë", "Kos i plotë pa sheqer me dardhë të pjekur", "Bukë e butë me gjizë pa kripë dhe luleshtrydhe në copa të vogla", "Petulla me banane dhe vezë, pa sheqer", "Sultiash pa sheqer me mollë të pjekur", "Qull tërshëre me mollë të grirë dhe kanellë"], ["Supë kungulli me patate dhe pak vaj ulliri", "Kos i plotë me tërshërë dhe banane", "Supë pule me oriz, pa kub lënde", "Pure patate e karote me vezë të zier mirë", "Fide me domate dhe pak djathë të grirë", "Supë perimesh me thjerrëza të kuqe", "Oriz i butë me kungull të njomë dhe gjizë"], ["Pure patate me pulë të butë", "Oriz i butë me karotë dhe vezë të pjekur mirë", "Makarona të vogla me salcë domate", "Kunguj dhe patate të shtypura me gjizë", "Thjerrëza të shtypura me oriz", "Peshk pa hala me patate të shtypur", "Supë pule me fide, pa kub lënde"]];
+const TR={};
+const pair=(g,a)=>{if(g.length!==a.length)console.error("translation mismatch",g[0]);g.forEach((x,i)=>TR[x]=a[i])};
+START.forEach(([id,name,,ing,steps],n)=>{const[an,ai,as,ab]=AL[n];pair([name],[an]);pair(ing.split("|"),ai.split("|"));pair(steps.split("|"),as.split("|"));pair([BABY[id][1]],[ab])});
+pair(MORNING,ALM[0]);pair(EVENING,ALM[1]);
+const $=id=>document.getElementById(id);
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+let lang=store("menu-lang")==="al"?"al":"el";
+const L=(g,a)=>lang==="al"?a:g,tr=x=>lang==="al"?TR[x]||x:x;
+function el(tag,text,parent,cls){const e=document.createElement(tag);if(text!==null)e.textContent=text;if(cls)e.className=cls;parent.appendChild(e);return e}
+const btn=(text,parent,fn,cls)=>{const b=el("button",text,parent,cls);b.type="button";b.onclick=fn;return b};
+let message=null;
+const say=(g,a)=>{message=g?[g,a]:null;$("msg").textContent=g?L(g,a):""};
+const hashOf=async code=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("menu:"+code)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"[b%31]).join("");
+const DAYS={el:["Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο","Κυριακή"],al:["E hënë","E martë","E mërkurë","E enjte","E premte","E shtunë","E diel"]};
+const MONTHS={el:["Ιανουαρίου","Φεβρουαρίου","Μαρτίου","Απριλίου","Μαΐου","Ιουνίου","Ιουλίου","Αυγούστου","Σεπτεμβρίου","Οκτωβρίου","Νοεμβρίου","Δεκεμβρίου"],al:["Janar","Shkurt","Mars","Prill","Maj","Qershor","Korrik","Gusht","Shtator","Tetor","Nëntor","Dhjetor"]};
+const isAdmin=location.hash==="#admin",todayIndex=()=>(new Date().getDay()+6)%7;
+let today=todayIndex();
+// the calendar date of day i (0 = Monday) in the current week
+const dateOf=i=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()-todayIndex()+i)};
+const short=d=>d.getDate()+" "+MONTHS[lang][d.getMonth()];
+function clock(){const n=new Date(),two=x=>String(x).padStart(2,"0");$("clock").textContent=`${DAYS[lang][todayIndex()]} ${short(n)} ${n.getFullYear()} · ${two(n.getHours())}:${two(n.getMinutes())}`}
+let data=null,code="",db,view="week",openId=null,openDay=null,screen=()=>{},mine=store("menu-mine")||{hearts:{},swap:{},ticked:{}};
+const babyOf=d=>d.bok!==undefined?[d.bok,d.btext]:BABY[d.id]||["",""];
+// a dish in the chosen language: what the organiser typed in Albanian wins, then the built-in translation
+const nameOf=d=>lang==="al"&&d.al&&d.al.name||tr(d.name);
+const linesOf=(d,k)=>lang==="al"&&d.al&&d.al[k]?d.al[k]:d[k].map(tr);
+const babyText=d=>lang==="al"&&d.al&&d.al.btext||tr(babyOf(d)[1]||"");
+// what to watch for the child while cooking this dish, read from its ingredients so it also covers dishes added later
+function warn(d,parent){const has=r=>d.ing.some(x=>r.test(x.toLocaleLowerCase("el").normalize("NFD").replace(/[\u0300-\u036f]/g,"")));
+const list=[L("μην βάλεις αλάτι ή κύβο πριν βγάλεις τη μερίδα του","mos shto kripë ose kub lënde para se t'ia ndash porcionin")];
+if(babyOf(d)[0]==="no")list.unshift(L("δεν τρώει αυτό το φαγητό","nuk e ha këtë gjellë"));
+if(has(/φετα|ελι(α|ε)/))list.push(L("όχι φέτα ή ελιές στη μερίδα του (αλμυρά)","jo djathë të kripur ose ullinj në porcionin e tij"));
+if(has(/κοτοπουλο|αρνι|ψαρι|κουνελι/))list.push(L("βγάλε όλα τα κόκαλα","hiq të gjitha kockat"));
+if(has(/δαφνη/))list.push(L("βγάλε τα φύλλα δάφνης","hiq gjethet e dafinës"));
+if(has(/καρυδ|αμυγδαλ|φιστικ|φουντουκ|κουκουναρ/))list.push(L("όχι ολόκληρους ξηρούς καρπούς","jo arra të plota"));
+if(has(/ζαχαρη|μελι($|[^τ])/))list.push(L("όχι ζάχαρη ή μέλι στη μερίδα του","jo sheqer ose mjaltë në porcionin e tij"));
+if(has(/κρασι|ουζο|μπυρα/))list.push(L("όχι από το φαγητό με αλκοόλ","jo nga gjella me alkool"));
+const box=el("div",null,parent,"warn");el("b",L("⭐ Προσοχή για το μωρό: ","⭐ Kujdes për bebin: "),box);box.appendChild(document.createTextNode(list.join(" · ")+"."))}
+const OUT_EL=["Πουρές πατάτας με μαλακό κοτόπουλο","Μαλακό ρύζι με καρότο και αυγό καλοψημένο","Μακαρονάκι με σάλτσα ντομάτας","Κολοκυθάκια και πατάτα λιωμένα με ανθότυρο","Φακές λιωμένες με ρύζι","Ψαράκι χωρίς κόκαλα με πατάτα λιωμένη","Κοτόσουπα με φιδέ, χωρίς κύβο"];
+pair(OUT_EL,ALM[2]);
+const meals=()=>data.baby||(data.baby={am:[...MORNING],pm:[...EVENING]});
+const mealList=key=>meals()[key]||(meals()[key]=[...OUT_EL]);
+const mealText=(key,i)=>{const own=lang==="al"&&meals().al&&meals().al[key]&&meals().al[key][i];return own||tr(mealList(key)[i])};
+function mealField(box,label,key,i){const l=el("label",label,box),t=el("textarea",null,l);t.rows=2;t.value=mealText(key,i);
+t.onchange=()=>{const v=t.value.trim();if(lang==="al"){const al=meals().al||(meals().al={});(al[key]||(al[key]={}))[i]=v}else mealList(key)[i]=v;publish()}}
+const weekKey=()=>dateOf(0).toDateString();
+const orderDay=()=>!isAdmin&&mine.order&&mine.order.week===weekKey()?mine.order.day:-1;
+function baby(c,d,i){const box=el("div",null,c,"baby");el("b",L("👶 Μωρό","👶 Bebi"),box);
+const ok=d?babyOf(d)[0]:"",text=d?babyText(d):"";
+const lunch=orderDay()===i?mealText("out",i)+L(" (όχι από την παραγγελία)"," (jo nga porosia)"):!d?L("Δεν έχει οριστεί.","Nuk është caktuar."):ok==="yes"?nameOf(d)+". "+text:ok==="no"&&text?text+L(" (όχι το φαγητό του σπιτιού)"," (jo gjella e shtëpisë)"):L("Δεν έχει ελεγχθεί αυτό το πιάτο. Δώστε κάτι άλλο.","Kjo gjellë nuk është kontrolluar. Jepini diçka tjetër.");
+const row=(label,value)=>{const p=el("div",null,box);el("b",label+": ",p);p.appendChild(document.createTextNode(value))};
+if(isAdmin)mealField(box,L("Πρωί","Mëngjes"),"am",i);else row(L("Πρωί","Mëngjes"),mealText("am",i));
+row(L("Μεσημέρι","Drekë"),lunch);
+if(isAdmin)mealField(box,L("Βράδυ","Darkë"),"pm",i);else row(L("Βράδυ","Darkë"),mealText("pm",i));
+if(isAdmin)mealField(box,L("Μεσημέρι του μωρού, αν εκείνη παραγγείλει","Dreka e bebit, nëse ajo porosit"),"out",i)}
+function babyRules(app){const c=el("details",null,app,"card");el("summary",L("👶 Κανόνες για το μωρό (18 μηνών)","👶 Rregullat për bebin (18 muajsh)"),c);const u=el("ul",null,c);
+for(const x of L(["Βγάζετε τη μερίδα του πριν βάλετε αλάτι. Ούτε κύβους ζωμού.","Χωρίς ζάχαρη.","Όχι ολόκληρους ξηρούς καρπούς.","Σταφύλια και ντοματίνια κομμένα στα τέσσερα, κατά μήκος.","Βγάζετε κόκαλα. Μαλακό φαγητό, μικρά κομμάτια, όχι καυτό.","Τρώει καθιστό και με κάποιον δίπλα του.","Ό,τι δεν έχει ξαναφάει (αυγό, ψάρι, γαλακτοκομικά), το δοκιμάζει πρώτα λίγο, ένα κάθε φορά."],
+["Ndani porcionin e tij para se të shtoni kripë. As kuba lënde.","Pa sheqer.","Jo arra të plota.","Rrushi dhe domatet e vogla të prera në katër pjesë, për së gjati.","Hiqni kockat. Ushqim i butë, copa të vogla, jo i nxehtë.","Ha ulur dhe me dikë pranë.","Çfarë nuk ka ngrënë më parë (vezë, peshk, bulmet) e provon fillimisht pak, një nga një."]))el("li",x,u);
+el("div",L("Είναι γενικές ιδέες. Για αλλεργίες ή ό,τι σας ανησυχεί, ρωτήστε τον παιδίατρο.","Janë ide të përgjithshme. Për alergji ose çdo shqetësim, pyesni pediatrin."),c,"meta")}
+// two contact boxes; the numbers are typed by the organiser and kept with the menu, never in this file
+function contacts(app){for(const[key,el_,al]of[["sponsor","📞 Επικοινωνία με τον σπόνσορα","📞 Kontakto sponsorin"],["helper","📞 Επικοινωνία με τη Φιλιππινέζα","📞 Kontakto filipinasen"]]){
+const c=el("details",null,app,"card");el("summary",L(el_,al),c);const number=data.phones&&data.phones[key]||"";
+if(isAdmin){const l=el("label",L("Αριθμός τηλεφώνου","Numri i telefonit"),c),i=el("input",null,l);i.type="tel";i.value=number;i.onchange=()=>{(data.phones||(data.phones={}))[key]=i.value.trim();publish();say("Ο αριθμός αποθηκεύεται…","Numri po ruhet…")}}
+else if(number){const a=el("a",number,c,"call");a.href="tel:"+number.replace(/[^\d+]/g,"")}
+else el("div",L("Δεν έχει μπει αριθμός ακόμα.","Ende nuk është vendosur numër."),c,"meta")}}
+// her greeting: a pop-up when she comes in (and again when she returns after a minute or more)
+let greeted=false,leftAt=0;
+function greet(){greeted=true;if(document.querySelector("dialog"))return;const d=el("dialog",null,document.body);el("div","😄",d,"face");
+el("p",L("Μην πρήζεις τον άντρα σου!","Mos e bezdis burrin!"),d);btn(L("Εντάξει","Në rregull"),d,()=>{d.close();d.remove()},"on");d.addEventListener("cancel",()=>d.remove());d.showModal()}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)leftAt=Date.now();else if(!isAdmin&&data&&leftAt&&Date.now()-leftAt>60000)greet()});
+// the dish's video: the link the organiser pasted, else a YouTube search for the recipe by its Albanian name
+const isVideo=u=>/^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be)\//.test(u);
+const videoOf=d=>d.yt&&isVideo(d.yt)?d.yt:"https://www.youtube.com/results?search_query="+encodeURIComponent("receta shqip "+(d.al&&d.al.name||TR[d.name]||d.name));
+const keep=()=>store("menu-mine",mine);
+const dish=id=>data.dishes.find(d=>d.id===id);
+// her own swap of a day lasts until the organiser changes that day
+const shownId=i=>{const s=mine.swap[i];return!isAdmin&&s&&s.base===data.week[i]&&dish(s.id)?s.id:data.week[i]};
+function other(i){const used=data.week.map((_,k)=>shownId(k));let pool=data.dishes.filter(d=>!used.includes(d.id));if(!pool.length)pool=data.dishes.filter(d=>d.id!==shownId(i));
+pool=pool.flatMap(d=>mine.hearts[d.id]?[d,d,d]:[d]);return pool.length?pool[Math.floor(Math.random()*pool.length)].id:shownId(i)}
+// the organiser's changes: kept in his own document and copied to the address that her code opens
+let saving=Promise.resolve();
+function publish(){const plain=JSON.parse(JSON.stringify(data));
+saving=saving.then(async()=>{const a=db.doc("menu_admin/settings").set({code,data:plain}),b=db.doc("menu/"+await hashOf(code)).set(plain);await Promise.all([a,b]);say()})
+.catch(()=>say("Δεν αποθηκεύτηκε. Έλεγξε τη σύνδεση και τους κανόνες του Firebase.","Nuk u ruajt. Kontrollo lidhjen dhe rregullat e Firebase."))}
+function go(v,day,id){view=v;openDay=day;openId=id;render();scrollTo(0,0)}
+function render(){screen=render;
+const app=$("app");app.textContent="";if(!data)return;
+const nav=el("div",null,app,"row");
+for(const[k,t]of[["week",L("Εβδομάδα","Java")],["shop",L("🛒 Ψώνια","🛒 Pazari")],["all",L("Πιάτα","Gjellët")]])btn(t,nav,()=>go(k,null,null),view===k?"on":"");
+if(openId){const d=dish(openId);if(d){(isAdmin?editor:recipe)(app,d);return}openId=null}
+if(view==="shop")shop(app);else if(view==="all")all(app);else if(openDay!==null)dayView(app,openDay);else week(app)}
+// seven small boxes, Monday to Sunday; a tap opens the day
+function week(app){const g=el("div",null,app,"week");DAYS[lang].forEach((day,i)=>{const d=dish(shownId(i)),b=btn("",g,()=>go("week",i,null),"box"+(i===today?" today":""));
+el("span",day,b,"day");el("span",short(dateOf(i))+(i===today?L(" · σήμερα"," · sot"):""),b,"meta");
+el("span",orderDay()===i?L("🛵 Παραγγελία","🛵 Porosi"):d?(mine.hearts[d.id]?"❤️ ":"")+nameOf(d):"—",b)});
+if(!isAdmin)el("div",L("🛵 Παραγγελία αυτή την εβδομάδα: ","🛵 Porosi këtë javë: ")+(orderDay()<0?1:0),app,"card");
+babyRules(app);contacts(app);if(isAdmin)settings(app)}
+function dayView(app,i){const d=dish(shownId(i)),c=el("div",null,app,"card");
+btn(L("◀ Όλη η εβδομάδα","◀ Gjithë java"),c,()=>go("week",null,null));
+el("div",`${DAYS[lang][i]} ${short(dateOf(i))}`+(i===today?L(" · σήμερα"," · sot"):""),c,"day");
+if(orderDay()===i){el("div",L("🛵 Παραγγελία, δεν μαγειρεύω","🛵 Porosi, sot nuk gatuaj"),c,"name");if(i>=today)btn(L("Ακύρωση παραγγελίας","Anulo porosinë"),el("div",null,c,"row"),()=>{delete mine.order;keep();render()});baby(c,d,i);return}
+if(isAdmin){const s=el("select",null,c);s.setAttribute("aria-label",L("Πιάτο","Gjella"));if(!d)el("option",L("- διάλεξε -","- zgjidh -"),s).value="";for(const x of data.dishes)el("option",nameOf(x),s).value=x.id;s.value=d?d.id:"";
+s.onchange=()=>{data.week[i]=s.value;publish();render()}}
+if(!d){if(!isAdmin)el("div",L("Δεν έχει οριστεί πιάτο.","Nuk është caktuar gjellë."),c);baby(c,d,i);return}
+btn((mine.hearts[d.id]?"❤️ ":"")+nameOf(d),c,()=>go(view,i,d.id),"name");el("div",`⏱ ${d.min} `+L("λεπτά · υλικά και βήματα ▸","minuta · përbërësit dhe hapat ▸"),c,"meta");warn(d,c);
+if(!isAdmin){const r=el("div",null,c,"row");btn(L("🔄 Άλλη ιδέα","🔄 Një ide tjetër"),r,()=>{mine.swap[i]={base:data.week[i],id:other(i)};keep();render()});
+btn((mine.hearts[d.id]?"❤️ ":"🤍 ")+L("Μου αρέσει","Më pëlqen"),r,()=>{mine.hearts[d.id]=!mine.hearts[d.id];keep();render()});
+if(orderDay()<0&&i>=today)btn(L("🛵 Δεν έχω όρεξη, θα παραγγείλω","🛵 S'kam qejf, do të porosis"),el("div",null,c,"row"),()=>{mine.order={week:weekKey(),day:i};keep();render()})}
+baby(c,d,i)}
+// the week's shopping: the same ingredient from several dishes becomes one line
+function shopping(){const need=new Map();for(let i=0;i<7;i++){const d=dish(shownId(i));if(!d||orderDay()===i)continue;for(const line of linesOf(d,"ing")){const cut=line.indexOf(":"),name=(cut<0?line:line.slice(0,cut)).trim(),amount=cut<0?"":line.slice(cut+1).trim();
+if(!name)continue;const k=name.toLocaleLowerCase(lang==="al"?"sq":"el");if(!need.has(k))need.set(k,{name,amounts:[]});if(amount)need.get(k).amounts.push(amount)}}
+return[...need.values()].sort((a,b)=>a.name.localeCompare(b.name,lang==="al"?"sq":"el"))}
+function shop(app){const c=el("div",null,app,"card shop");el("b",L("Ψώνια για την εβδομάδα (περίπου 4 άτομα)","Pazari i javës (rreth 4 persona)"),c);
+for(const x of shopping()){const text=x.name+(x.amounts.length?": "+x.amounts.join(" + "):""),l=el("label",null,c),i=el("input",null,l);i.type="checkbox";i.checked=!!mine.ticked[text];el("span",text,l);i.onchange=()=>{mine.ticked[text]=i.checked;keep()}}
+btn(L("Ξετσεκάρισμα όλων","Hiqi të gjitha shenjat"),c,()=>{mine.ticked={};keep();render()})}
+function all(app){if(isAdmin)btn(L("+ Νέο πιάτο","+ Gjellë e re"),el("div",null,app,"row"),()=>{const d={id:"d"+Date.now(),name:"Νέο πιάτο",al:{name:"Gjellë e re"},min:30,ing:[],steps:[]};data.dishes.push(d);publish();go("all",null,d.id)},"on");
+for(const d of [...data.dishes].sort((a,b)=>nameOf(a).localeCompare(nameOf(b)))){const c=el("div",null,app,"card");btn((mine.hearts[d.id]?"❤️ ":"")+nameOf(d),c,()=>go("all",null,d.id),"name");el("div",`⏱ ${d.min} `+L("λεπτά","minuta"),c,"meta")}}
+function recipe(app,d){const c=el("div",null,app,"card");el("h2",nameOf(d),c);el("div",`⏱ ${d.min} `+L("λεπτά","minuta"),c,"meta");
+warn(d,c);el("b",L("Υλικά","Përbërësit"),c);const u=el("ul",null,c);linesOf(d,"ing").forEach(x=>el("li",x,u));el("b",L("Βήματα","Hapat"),c);const o=el("ol",null,c);linesOf(d,"steps").forEach(x=>el("li",x,o));
+const ok=babyOf(d)[0];el("b",L("👶 Για το μωρό","👶 Për bebin"),c);el("div",ok==="yes"?babyText(d):ok==="no"?L("Δεν το τρώει. Δώστε: ","Nuk e ha. Jepini: ")+babyText(d):L("Δεν έχει ελεγχθεί.","Nuk është kontrolluar."),c);
+const v=el("a",L("▶️ Βίντεο στα αλβανικά","▶️ Video në shqip"),c,"call");v.href=videoOf(d);v.target="_blank";v.rel="noopener";
+el("div",L("Να θυμάσαι: μη ζαλίζεις πολύ τον άντρα σου! 😄","Mos harro: mos e lodh shumë burrin! 😄"),c,"bye");
+btn(L("◀ Πίσω","◀ Mbrapa"),c,()=>go(view,openDay,null))}
+function editor(app,d){const c=el("div",null,app,"card");
+const field=(label,tag,value,rows)=>{const l=el("label",label,c),i=el(tag,null,l);i.value=value;if(rows)i.rows=rows;return i};
+const al=d.al||{},[ok,text]=babyOf(d),lines=t=>t.split("\n").map(x=>x.trim()).filter(Boolean);
+const name=field(L("Όνομα (ελληνικά)","Emri (greqisht)"),"input",d.name),min=field(L("Λεπτά","Minuta"),"input",d.min);min.type="number";
+const ing=field(L("Υλικά, ένα σε κάθε γραμμή (π.χ. Ρύζι: 1 φλ.)","Përbërësit (greqisht), një në çdo rresht"),"textarea",d.ing.join("\n"),8);
+const steps=field(L("Βήματα, ένα σε κάθε γραμμή","Hapat (greqisht), një në çdo rresht"),"textarea",d.steps.join("\n"),6);
+const lb=el("label",L("Το τρώει το μωρό;","E ha bebi?"),c),bok=el("select",null,lb);for(const[v,t]of[["",L("Δεν ξέρω","Nuk e di")],["yes",L("Ναι","Po")],["no",L("Όχι, άλλο φαγητό","Jo, ushqim tjetër")]])el("option",t,bok).value=v;bok.value=ok;
+const btext=field(L("Για το μωρό: πώς το σερβίρετε ή τι τρώει αντί γι' αυτό","Për bebin (greqisht): si i jepet ose çfarë ha tjetër"),"textarea",text,3);
+const auto={name:TR[d.name]||"",ing:d.ing.map(x=>TR[x]||x).join("\n"),steps:d.steps.map(x=>TR[x]||x).join("\n"),btext:TR[text]||""};
+const a={name:field(L("Όνομα στα αλβανικά","Emri në shqip"),"input",al.name||auto.name),
+ing:field(L("Υλικά στα αλβανικά","Përbërësit në shqip"),"textarea",al.ing?al.ing.join("\n"):auto.ing,8),
+steps:field(L("Βήματα στα αλβανικά","Hapat në shqip"),"textarea",al.steps?al.steps.join("\n"):auto.steps,6),
+btext:field(L("Για το μωρό στα αλβανικά","Për bebin në shqip"),"textarea",al.btext||auto.btext,3)};
+const yt=field(L("Σύνδεσμος βίντεο YouTube (προαιρετικό)","Lidhja e videos në YouTube (opsionale)"),"input",d.yt||"");yt.type="url";
+const r=el("div",null,c,"row");btn(L("Αποθήκευση","Ruaj"),r,()=>{
+const own={};for(const k in a){const v=a[k].value.trim();
+// keep only what was really typed in Albanian, so the built-in translation keeps following the Greek
+if(v&&v!==auto[k]&&!(al[k]===undefined&&v===a[k].defaultValue.trim()))own[k]=k==="ing"||k==="steps"?lines(v):v}
+d.name=name.value.trim()||d.name;d.min=parseInt(min.value)||0;d.ing=lines(ing.value);d.steps=lines(steps.value);d.bok=bok.value;d.btext=btext.value.trim();
+if(Object.keys(own).length)d.al=own;else delete d.al;
+const link=yt.value.trim();if(link&&!isVideo(link)){say("Ο σύνδεσμος πρέπει να είναι από το YouTube (https://…).","Lidhja duhet të jetë nga YouTube (https://…).");return}if(link)d.yt=link;else delete d.yt;publish();go(view,openDay,null)},"on");
+for(const k in a)a[k].defaultValue=a[k].value;
+btn(L("Άκυρο","Anulo"),r,()=>go(view,openDay,null));let armed=false;const del=btn(L("🗑 Διαγραφή πιάτου","🗑 Fshi gjellën"),c,()=>{if(!armed){armed=true;del.textContent=L("Πάτα ξανά για διαγραφή","Shtyp përsëri për ta fshirë");return}
+data.dishes=data.dishes.filter(x=>x!==d);data.week=data.week.map(id=>id===d.id?"":id);publish();go(view,openDay,null)})}
+function settings(app){const c=el("div",null,app,"card");el("b",L("Κωδικός για τη γυναίκα σου","Kodi për gruan"),c);el("h2",code,c);
+const link=location.origin+location.pathname;el("div",L("Στείλε της το link και τον κωδικό.","Dërgoji lidhjen dhe kodin."),c,"meta");el("div",link,c);
+const r=el("div",null,c,"row");btn(L("📋 Αντιγραφή","📋 Kopjo"),r,()=>navigator.clipboard.writeText(`${link}\n${L("Κωδικός","Kodi")}: ${code}`).then(()=>say("Αντιγράφηκε.","U kopjua."),()=>say("Δεν έγινε αντιγραφή.","Nuk u kopjua.")));
+let armed=false;const n=btn(L("Νέος κωδικός","Kod i ri"),r,async()=>{if(!armed){armed=true;n.textContent=L("Πάτα ξανά","Shtyp përsëri");return}
+try{await db.doc("menu/"+await hashOf(code)).delete();code=newCode();publish();render()}catch(e){say("Δεν άλλαξε ο κωδικός.","Kodi nuk u ndryshua.")}});
+btn(L("🎲 Νέα εβδομάδα στην τύχη","🎲 Javë e re rastësisht"),c,()=>{data.week=[...data.dishes].sort(()=>Math.random()-.5).slice(0,7).map(d=>d.id);while(data.week.length<7)data.week.push("");publish();render()})}
+function form(labels,submit,done){const app=$("app");app.textContent="";const f=el("form",null,app,"card");
+const inputs=labels.map(([t,type])=>{const l=el("label",t,f),i=el("input",null,l);i.type=type;i.required=true;i.autocapitalize=type==="text"?"characters":"off";return i});
+el("button",submit,el("div",null,f,"row"),"on").type="submit";f.onsubmit=e=>{e.preventDefault();done(inputs.map(i=>i.value.trim()))}}
+let stop=null;
+async function enter(c){if(stop)stop();say("…","…");const ref=db.doc("menu/"+await hashOf(c));
+stop=ref.onSnapshot(s=>{if(!s.exists){if(s.metadata&&s.metadata.fromCache)return;setTimeout(()=>stop&&stop());store("menu-code","");data=null;say("Λάθος κωδικός.","Kod i gabuar.");ask();return}data=s.data();say();render();if(!greeted)greet()},()=>say("Δεν υπάρχει σύνδεση. Δοκίμασε ξανά.","Nuk ka lidhje. Provo përsëri."));
+code=c;store("menu-code",c)}
+function ask(){screen=ask;form([[L("Ο κωδικός σου","Kodi yt"),"text"]],L("Μπες","Hyr"),([c])=>enter(c.toUpperCase()))}
+function login(){screen=login;form([["Email","email"],[L("Κωδικός διαχειριστή","Fjalëkalimi i administratorit"),"password"]],L("Σύνδεση","Hyr"),([m,p])=>firebase.auth().signInWithEmailAndPassword(m,p).catch(()=>say("Λάθος email ή κωδικός.","Email ose fjalëkalim i gabuar.")))}
+function paint(){document.documentElement.lang=lang==="al"?"sq":"el";$("title").textContent=L("Το μενού της εβδομάδας","Menuja e javës");$("lang").textContent=L("🇦🇱 Shqip","🇬🇷 Ελληνικά");if(message)say(...message);clock()}
+$("lang").onclick=()=>{lang=lang==="al"?"el":"al";store("menu-lang",lang);paint();screen()};
+paint();
+// keep the time running, and move "today" along after midnight
+setInterval(()=>{clock();if(today!==todayIndex()){today=todayIndex();if(data&&!openId)render()}},5000);
+try{
+firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();
+if(isAdmin){firebase.auth().onAuthStateChanged(async u=>{
+if(!u){say();login();return}
+try{const s=await db.doc("menu_admin/settings").get();if(s.exists){({code,data}=s.data());render();say()}else{code=newCode();data=fresh();render();publish()}}
+catch(e){$("app").textContent="";say("Δεν ανοίγει. Βάλε τους νέους κανόνες στο Firebase και ξαναφόρτωσε.","Nuk hapet. Vendos rregullat e reja në Firebase dhe ringarko.")}})}
+else{const c=store("menu-code");c?enter(c):ask()}
+}catch(e){say("Δεν φορτώνει. Έλεγξε τη σύνδεση και ξαναδοκίμασε.","Nuk ngarkohet. Kontrollo lidhjen dhe provo përsëri.")}
+</script>
+</body>
+</html>
