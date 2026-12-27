@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Messenger">
+<title>Messenger</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#fff;--fg:#111;--muted:#8a8f98;--line:#e6e8eb;--bar:#3f86c9;--barfg:#fff;--in:#fff;--out:#e2f7cb;--outfg:#10210a;--tick:#4a9e3b;--chat:#cfdfce;--accent:#3390d6;--field:#f0f2f5}
+@media(prefers-color-scheme:dark){:root{--bg:#17212b;--fg:#f1f4f7;--muted:#7f91a4;--line:#0f1821;--bar:#232e3c;--in:#182533;--out:#2b5278;--outfg:#fff;--tick:#8fd0ff;--chat:#0e1621;--accent:#5eaee8;--field:#242f3d}}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--fg)}
+#app{height:100vh;height:100dvh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
+header{display:flex;align-items:center;gap:.6rem;padding:calc(.55rem + env(safe-area-inset-top)) .7rem .55rem;background:var(--bar);color:var(--barfg)}
+header h1{font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.title{flex:1;min-width:0}.title small{display:block;opacity:.75;font-size:.8rem}
+button,select,input,textarea{font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--fg);padding:.55rem .75rem}
+button{font-weight:600;cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+header button,header select{background:transparent;border:0;color:var(--barfg)}header select option{color:#111}
+header .back{font-size:2rem;line-height:1;padding:0 .4rem}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pad{padding:.7rem .8rem}
+.search{margin:.5rem .7rem;border-radius:999px;border:0}
+.row{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;padding:0 0 0 .7rem;background:none;border:0;border-radius:0;font-weight:400}
+.av{width:3.3rem;height:3.3rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.35rem;font-weight:700;color:#fff;flex:none}
+header .av{width:2.5rem;height:2.5rem;font-size:1.05rem}
+.who{flex:1;min-width:0;border-bottom:1px solid var(--line);padding:.7rem .7rem .7rem 0}
+.line{display:flex;align-items:center;gap:.5rem;min-height:1.45rem}
+.line b,.line small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.line small,.line time{color:var(--muted);font-size:.92rem}.line time{font-size:.8rem}
+.badge{background:var(--accent);color:#fff;border-radius:999px;min-width:1.45rem;padding:.1rem .45rem;text-align:center;font-size:.8rem;font-weight:700}
+.chat{padding:.5rem .7rem;background-color:var(--chat);background-image:radial-gradient(#ffffff26 2px,transparent 3px),radial-gradient(#00000010 2px,transparent 3px);background-size:38px 38px;background-position:0 0,19px 19px}
+.m{position:relative;max-width:82%;width:fit-content;padding:.4rem .65rem .3rem;border-radius:16px 16px 16px 4px;margin-bottom:.25rem;background:var(--in);box-shadow:0 1px 1px #0002;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.me{margin-left:auto;background:var(--out);color:var(--outfg);border-radius:16px 16px 4px 16px}
+.m b{display:block;font-size:.85rem}
+.m small{float:right;font-size:.7rem;opacity:.6;margin:.5rem 0 0 .6rem}.m.me small{color:var(--tick);opacity:1}
+.day{text-align:center;color:var(--muted);font-size:.8rem;margin:.6rem 0}
+.chat .day{width:fit-content;margin:.6rem auto;background:#00000040;color:#fff;border-radius:999px;padding:.15rem .7rem}
+footer{display:flex;align-items:flex-end;gap:.5rem;padding:.45rem .6rem calc(.45rem + env(safe-area-inset-bottom));background:var(--bg)}
+footer textarea{flex:1;resize:none;height:2.7rem;border-radius:22px;padding:.6rem 1rem}
+footer button{width:2.7rem;height:2.7rem;border-radius:50%;padding:0;flex:none}
+.form{display:flex;flex-direction:column;gap:.7rem;padding:calc(3rem + env(safe-area-inset-top)) 1.2rem 1rem}.form h2{text-align:center}
+.card{border:1px solid var(--line);border-radius:12px;padding:.7rem;margin-bottom:.6rem}.card div{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.5rem}
+code{font-size:1.1rem;letter-spacing:.08em;color:var(--accent)}
+.msg{text-align:center;color:#e5484d;padding:.2rem}.msg:empty{display:none}
+</style></head><body>
+<div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script>const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBhb25ca-6AawJREmg380wdBpY2iVVetDA",
+  authDomain: "max-winn.firebaseapp.com",
+  projectId: "max-winn",
+  storageBucket: "max-winn.firebasestorage.app",
+  messagingSenderId: "237120537547",
+  appId: "1:237120537547:web:968025b2f506de5eebec4e"
+};</script>
+<script>
+const T={title:["Messenger","Messenger","Messenger","Messenger"],
+code:["Ο κωδικός σου","Kodi yt","Dein Code","Your code"],enter:["Είσοδος","Hyr","Anmelden","Log in"],
+bad:["Λάθος κωδικός.","Kod i gabuar.","Falscher Code.","Wrong code."],
+net:["Κάτι δεν πήγε καλά. Δοκίμασε ξανά.","Diçka shkoi keq. Provo përsëri.","Etwas ist schiefgegangen. Versuch es nochmal.","Something went wrong. Try again."],
+group:["Όλη η παρέα","E gjithë shoqëria","Alle zusammen","Everyone"],
+write:["Μήνυμα…","Mesazh…","Nachricht…","Message…"],send:["Αποστολή","Dërgo","Senden","Send"],
+search:["Αναζήτηση","Kërko","Suchen","Search"],people:["άτομα","persona","Personen","people"],
+empty:["Κανένα μήνυμα ακόμα","Ende asnjë mesazh","Noch keine Nachrichten","No messages yet"],
+out:["Έξοδος","Dil","Abmelden","Log out"]};
+const LANGS=["el","sq","de","en"],NAMES=["Ελληνικά","Shqip","Deutsch","English"],LOC=["el-GR","sq-AL","de-DE","en-GB"];
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+let L=Math.max(0,LANGS.indexOf(pref("ms-lang"))),db,me=null,rooms={},open=null,unsubUser=null,note="";
+const isAdmin=location.hash==="#admin",app=document.getElementById("app");
+const tr=k=>T[k][L];
+function el(tag,text,parent,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;if(parent)parent.appendChild(e);return e}
+const btn=(text,parent,fn,cls)=>{const b=el("button",text,parent,cls);b.onclick=fn;return b};
+const sha=async t=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t))),b=>b.toString(16).padStart(2,"0")).join("");
+const rand=(n,abc)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>abc[b%abc.length]).join("");
+const roomId=()=>rand(32,"0123456789abcdef");
+const color=s=>"hsl("+[...s].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%360+" 55% 45%)";
+const hm=d=>d.toLocaleTimeString(LOC[L],{hour:"2-digit",minute:"2-digit"});
+function langSelect(parent){const s=el("select","",parent);NAMES.forEach((n,i)=>el("option",n,s).value=i);s.value=L;s.onchange=()=>{L=+s.value;pref("ms-lang",LANGS[L]);render()}}
+
+// ---- player side ----
+const seen=()=>{try{return JSON.parse(pref("ms-seen-"+me.id))||{}}catch(e){return {}}};
+let seenMem={};
+const seenAt=r=>Math.max(seenMem[r]||0,seen()[r]||0);
+function markSeen(r){const l=rooms[r]&&rooms[r].list;if(!l||!l.length)return;const t=l[l.length-1].t;seenMem[r]=t;const s=seen();s[r]=t;pref("ms-seen-"+me.id,JSON.stringify(s))}
+const unread=r=>(rooms[r]&&rooms[r].list||[]).filter(m=>m.from!==me.id&&m.t>seenAt(r)).length;
+const chats=()=>[{id:"all",name:tr("group"),room:me.group},...me.contacts];
+function stopRooms(keep){for(const r in rooms)if(!keep||!keep.includes(r)){rooms[r].stop();delete rooms[r]}}
+function listen(){const ids=chats().map(c=>c.room);stopRooms(ids);
+for(const r of ids)if(!rooms[r]){const R=rooms[r]={list:[],stop:null};
+R.stop=db.collection("msg_rooms").doc(r).collection("m").orderBy("t","desc").limit(150).onSnapshot({includeMetadataChanges:true},q=>{
+R.list=q.docs.map(d=>{const x=d.data({serverTimestamps:"estimate"});return{from:x.from,name:x.name,text:x.text,t:x.t?x.t.toMillis():Date.now(),wait:!!(d.metadata&&d.metadata.hasPendingWrites)}}).reverse();update(r)},()=>{note="net";render()})}}
+function update(r){if(!me)return;if(open===r&&!document.hidden)markSeen(r);
+if(open===r)drawMessages();else if(!open)drawList();total()}
+function total(){const n=me?chats().reduce((a,c)=>a+unread(c.room),0):0;document.title=(n?"("+n+") ":"")+"Messenger"}
+async function enter(code){code=code.trim().toUpperCase();if(!code)return;const id=await sha("msg:"+code);
+if(unsubUser)unsubUser();let first=true;
+unsubUser=db.collection("msg_user").doc(id).onSnapshot(s=>{
+if(!s.exists){if(s.metadata&&s.metadata.fromCache)return;logout(first?"bad":"");return}
+first=false;const before=me&&JSON.stringify(me);me=s.data();note="";pref("ms-code",code);listen();
+if(open&&!chats().some(c=>c.room===open))open=null;if(before!==JSON.stringify(me))render()},()=>{note="net";render()})}
+function logout(why){if(unsubUser)unsubUser();unsubUser=null;stopRooms();me=null;open=null;note=why||"";pref("ms-code",null);render()}
+function drawList(){const box=document.getElementById("list");if(!box)return;box.textContent="";
+const last=c=>{const l=rooms[c.room]&&rooms[c.room].list;return l&&l[l.length-1]};
+const all=chats(),sorted=[all[0],...all.slice(1).sort((a,b)=>((last(b)||{}).t||0)-((last(a)||{}).t||0))];
+for(const c of sorted){if(!c.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()))continue;
+const x=btn("",box,()=>{open=c.room;markSeen(c.room);render();total()},"row"),m=last(c);avatar(c,x);
+const w=el("span","",x,"who"),top=el("span","",w,"line"),low=el("span","",w,"line");el("b",c.name,top);
+if(m){const d=new Date(m.t);el("time",d.toDateString()===new Date().toDateString()?hm(d):d.toLocaleDateString(LOC[L],{day:"numeric",month:"numeric"}),top)}
+el("small",m?(c.id==="all"?m.name+": ":"")+m.text:tr("empty"),low);const n=unread(c.room);if(n)el("span",String(n),low,"badge")}}
+let query="";
+function avatar(c,parent){const av=el("span",c.id==="all"?"👥":c.name.slice(0,1).toUpperCase(),parent,"av");av.style.background="linear-gradient(160deg,"+color(c.id)+",#0006),"+color(c.id);return av}
+function drawMessages(){const box=document.getElementById("msgs");if(!box)return;const low=box.scrollHeight-box.scrollTop-box.clientHeight<80||!box.childElementCount;
+box.textContent="";const list=rooms[open].list;let day="";
+for(const m of list){const d=new Date(m.t),today=d.toLocaleDateString(LOC[L],{weekday:"short",day:"numeric",month:"long"});if(today!==day){day=today;el("p",day,box,"day")}
+const p=el("div","",box,"m"+(m.from===me.id?" me":""));if(open===me.group&&m.from!==me.id)el("b",m.name,p).style.color=color(m.from);el("span",m.text,p);el("small",hm(d)+(m.from===me.id?m.wait?" 🕓":" ✓":""),p)}
+if(!list.length)el("p",tr("empty"),box,"day");if(low||list.length&&list[list.length-1].from===me.id)box.scrollTop=box.scrollHeight}
+const drafts={};
+function chatView(){const c=chats().find(x=>x.room===open),h=el("header","",app);
+btn("‹",h,()=>{open=null;render()},"back");avatar(c,h);const tt=el("div","",h,"title");el("h1",c.name,tt);if(c.id==="all")el("small",me.contacts.length+1+" "+tr("people"),tt);
+const box=el("div","",app,"scroll chat");box.id="msgs";const err=el("p","",app,"msg");
+const f=el("footer","",app),i=el("textarea","",f);i.placeholder=tr("write");i.maxLength=1000;i.value=drafts[open]||"";i.oninput=()=>drafts[c.room]=i.value;
+const go=()=>{const text=i.value.trim();if(!text)return;i.value="";drafts[c.room]="";err.textContent="";
+db.collection("msg_rooms").doc(c.room).collection("m").add({from:me.id,name:me.name,text,t:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{err.textContent=tr("net");i.value=text;drafts[c.room]=text})};
+const s=btn("➤",f,go,"main");s.setAttribute("aria-label",tr("send"));s.onpointerdown=e=>e.preventDefault(); // keeps the keyboard open
+drawMessages();box.scrollTop=box.scrollHeight}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me&&open){markSeen(open);total()}});
+
+// ---- admin ----
+let S=null,isIn=false,busy=false,adminSay="";
+const pairKey=(a,b)=>a<b?a+"_"+b:b+"_"+a;
+async function publish(removed){const ids={};for(const p of S.people)ids[p.id]=await sha("msg:"+p.code);
+for(const a of S.people)for(const b of S.people)if(a.id<b.id&&!S.pairs[pairKey(a.id,b.id)])S.pairs[pairKey(a.id,b.id)]=roomId();
+const batch=db.batch(),rooms_=db.collection("msg_rooms");
+batch.set(db.collection("msg_admin").doc("state"),JSON.parse(JSON.stringify(S)));
+for(const r of [S.group,...Object.values(S.pairs)])batch.set(rooms_.doc(r),{on:true});
+for(const p of S.people)batch.set(db.collection("msg_user").doc(ids[p.id]),{id:p.id,name:p.name,group:S.group,contacts:S.people.filter(x=>x.id!==p.id).map(x=>({id:x.id,name:x.name,room:S.pairs[pairKey(p.id,x.id)]}))});
+if(removed)batch.delete(db.collection("msg_user").doc(await sha("msg:"+removed)));
+await batch.commit()}
+async function change(fn){if(busy)return;busy=true;const old=JSON.stringify(S);let removed;adminSay="";
+try{removed=fn();await publish(removed)}catch(e){S=JSON.parse(old);adminSay="Δεν αποθηκεύτηκε. Έλεγξε τους κανόνες του Firestore. ("+(e.code||e.message)+")"}busy=false;render()}
+function copy(text,b){navigator.clipboard.writeText(text).then(()=>b.textContent="✓ Αντιγράφηκε",()=>prompt("Αντίγραψε:",text))}
+function adminView(){const h=el("header","",app);el("h1","Διαχείριση Messenger",el("div","",h,"title"));
+if(!isIn){const f=el("div","",app,"form"),m=el("input","",f),p=el("input","",f);m.type="email";m.placeholder="Email";p.type="password";p.placeholder="Κωδικός διαχειριστή";
+btn("Σύνδεση",f,()=>firebase.auth().signInWithEmailAndPassword(m.value.trim(),p.value).catch(()=>{adminSay="Λάθος email ή κωδικός.";render()}),"main");el("p",adminSay,f,"msg");return}
+btn("Έξοδος",h,()=>firebase.auth().signOut());
+const box=el("div","",app,"scroll pad");el("p",adminSay,box,"msg");if(!S){el("p","…",box,"day");return}
+const add=el("div","",box,"card"),n=el("input","",add);n.placeholder="Όνομα νέου ατόμου";n.maxLength=30;n.style.width="100%";
+btn("+ Προσθήκη",el("div","",add),()=>{const name=n.value.trim();if(!name)return;if(S.people.length>=25){adminSay="Μέχρι 25 άτομα.";return render()}
+change(()=>{S.people.push({id:rand(8,"abcdefghijkmnpqrstuvwxyz23456789"),name,code:rand(8,"ABCDEFGHJKLMNPQRSTUVWXYZ23456789")})})},"main");
+el("p","Πρόσθεσε και τον εαυτό σου, για να γράφεις κι εσύ.",box,"day");
+for(const p of S.people){const c=el("div","",box,"card");el("b",p.name+"  ",c);el("code",p.code,c);const r=el("div","",c);
+const k=btn("Αντιγραφή πρόσκλησης",r,()=>copy(p.name+", Messenger: "+location.href.split("#")[0]+"\nΚωδικός: "+p.code,k));
+let sure=false;const d=btn("Διαγραφή",r,()=>{if(!sure){sure=true;d.textContent="Σίγουρα; Η ομαδική αρχίζει άδεια";return}
+change(()=>{S.people=S.people.filter(x=>x.id!==p.id);for(const k of Object.keys(S.pairs))if(k.split("_").includes(p.id))delete S.pairs[k];S.group=roomId();return p.code})})}}
+
+function render(){app.textContent="";if(isAdmin)return adminView();
+if(me){if(open)return chatView();const h=el("header","",app);el("h1","Messenger",el("div","",h,"title"));el("small",me.name,h.firstChild);langSelect(h);btn("⎋",h,()=>logout()).setAttribute("aria-label",tr("out"));
+const q=el("input","",app,"search");q.type="search";q.placeholder=tr("search");q.value=query;q.oninput=()=>{query=q.value;drawList()};
+const box=el("div","",app,"scroll");box.id="list";if(note)el("p",tr(note),app,"msg");drawList();return}
+const f=el("div","",app,"form");el("h2","💬 Messenger",f);langSelect(f);const i=el("input","",f);i.placeholder=tr("code");i.autocapitalize="characters";i.autocomplete="off";
+const go=()=>enter(i.value);btn(tr("enter"),f,go,"main");i.onkeydown=e=>{if(e.key==="Enter")go()};el("p",note?tr(note):"",f,"msg")}
+
+firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();
+window.addEventListener("hashchange",()=>location.reload());
+render();
+if(isAdmin)firebase.auth().onAuthStateChanged(async u=>{isIn=!!u;S=null;render();if(!u)return;
+try{const s=await db.collection("msg_admin").doc("state").get();S=s.exists?s.data():{group:roomId(),people:[],pairs:{}};adminSay=""}catch(e){adminSay="Δεν διαβάζεται. Δημοσίευσε τους νέους κανόνες στο Firestore."}render()});
+else{const c=pref("ms-code");if(c)enter(c)}
+</script></body></html>
